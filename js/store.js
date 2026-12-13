@@ -1,32 +1,44 @@
-// Saving and loading. Version 1 keeps everything in this browser (localStorage).
-// Later, only this file changes when data moves online.
+// What this phone remembers (the trips are online; this is only a bookmark list).
+// It keeps: the trips you have opened here, and which friend is "you" in each.
 var Store = (function () {
-  var KEY = 'splitwithfriends.v1';
-
-  function load() {
-    try {
-      var raw = localStorage.getItem(KEY);
-      if (!raw) return { trips: [] };
-      var data = JSON.parse(raw);
-      if (!data || !Array.isArray(data.trips)) return { trips: [] };
-      return data;
-    } catch (e) {
-      return { trips: [] };
-    }
-  }
-
-  // Returns true if saved, false if the browser refused (for example private mode).
-  function save(data) {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(data));
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  // The name this person used last time, so the next trip can pre-fill it.
+  var TRIPS_KEY = 'splitwithfriends.mytrips.v2';
   var NAME_KEY = 'splitwithfriends.myname';
+
+  function read() {
+    try {
+      var d = JSON.parse(localStorage.getItem(TRIPS_KEY));
+      return Array.isArray(d) ? d : [];
+    } catch (e) { return []; }
+  }
+  function write(list) {
+    try { localStorage.setItem(TRIPS_KEY, JSON.stringify(list)); } catch (e) { /* not important */ }
+  }
+  function find(list, code) {
+    return list.filter(function (t) { return t.code === code; })[0] || null;
+  }
+
+  function myTrips() { return read(); }
+
+  function remember(code, name) {
+    var list = read(), t = find(list, code);
+    if (t) t.name = name; else list.unshift({ code: code, name: name, meId: null });
+    write(list);
+  }
+  function forget(code) {
+    write(read().filter(function (t) { return t.code !== code; }));
+  }
+  function setMe(code, friendId) {
+    var list = read(), t = find(list, code);
+    if (!t) { t = { code: code, name: '', meId: null }; list.unshift(t); }
+    t.meId = friendId;
+    write(list);
+  }
+  function getMe(code) {
+    var t = find(read(), code);
+    return t ? t.meId : null;
+  }
+
+  // The name used last time, so the next trip can pre-fill it.
   function getMyName() {
     try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; }
   }
@@ -34,5 +46,8 @@ var Store = (function () {
     try { localStorage.setItem(NAME_KEY, name); } catch (e) { /* not important */ }
   }
 
-  return { load: load, save: save, getMyName: getMyName, setMyName: setMyName };
+  return {
+    myTrips: myTrips, remember: remember, forget: forget,
+    setMe: setMe, getMe: getMe, getMyName: getMyName, setMyName: setMyName
+  };
 })();

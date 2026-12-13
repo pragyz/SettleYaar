@@ -183,6 +183,15 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .all-settled { text-align: center; padding: 28px 8px; color: #9A8480; }
 .all-settled .big { font-size: 40px; }
 
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(100px + env(safe-area-inset-bottom));
+  background: #3B2A2A; color: #fff; padding: 12px 20px; border-radius: 99px; font-size: 14px;
+  opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20;
+}
+.toast.show { opacity: 1; }
+button:disabled { opacity: .55; cursor: default; }
+a.btn-primary { text-decoration: none; }
+
 @media (min-width: 500px) {
   body { background: #F6E3D2; }
   .app { box-shadow: 0 0 40px rgba(244, 96, 79, .15); }

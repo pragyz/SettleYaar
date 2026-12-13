@@ -1,11 +1,15 @@
 // The screens: trips list, trip page, and the pop-up sheets.
+// Trips live online (see js/api.js). This phone only remembers which trips it has opened.
 (function () {
   'use strict';
 
   var COLORS = ['#FF6B6B', '#F7A234', '#E8576B', '#FF9F5A', '#D9503F', '#C9533D', '#F28B4B', '#E0735F'];
   var MAX_AMOUNT = 10000000;
+  var REFRESH_EVERY_MS = 20000;
 
-  var data = Store.load();
+  // What we are showing right now
+  var state = { code: null, trip: null, error: null };
+
   var appEl = document.getElementById('app');
   var sheetEl = document.getElementById('sheet-root');
 
@@ -16,22 +20,16 @@
     });
   }
   function rupees(n) { return '₹' + n.toLocaleString('en-IN'); }
-  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-  function persist() {
-    if (!Store.save(data)) alert('Could not save in this browser. Your changes may be lost when you close the page.');
-  }
-  function tripIdFromUrl() {
-    var m = location.hash.match(/^#\/trip\/([\w-]+)/);
+  function codeFromUrl() {
+    var m = location.hash.match(/^#\/t\/([\w-]+)/);
     return m ? m[1] : null;
-  }
-  function getTrip(id) {
-    return data.trips.filter(function (t) { return t.id === id; })[0] || null;
   }
   function friendById(trip, id) {
     return trip.friends.filter(function (f) { return f.id === id; })[0] || null;
   }
   function isMe(trip, friend) { return !!friend && trip.meId === friend.id; }
   function label(trip, friend) { return esc(friend.name) + (isMe(trip, friend) ? ' (you)' : ''); }
+  function getFriendMe(trip) { return friendById(trip, trip.meId); }
   function avatar(trip, friend, extra) {
     var i = trip.friends.indexOf(friend);
     return '<span class="av ' + (extra || '') + '" style="background:' + COLORS[i % COLORS.length] + '">' +
@@ -56,13 +54,61 @@
   }
   function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
 
+  // Turn what the database sends into the shape the screens use.
+  function shape(code, raw) {
+    return {
+      id: code, code: code, name: raw.name, meId: Store.getMe(code),
+      friends: raw.friends,
+      expenses: raw.expenses.map(function (e) {
+        return { id: e.id, title: e.title, amount: e.amount, payerId: e.paid_by, splitIds: e.split, date: e.created_at };
+      })
+    };
+  }
+
+  // Stops double taps: greys out the buttons while a request is running.
+  function lock(root) {
+    var btns = root.tagName === 'BUTTON' ? [root] : Array.prototype.slice.call(root.querySelectorAll('button'));
+    btns.forEach(function (b) { b.disabled = true; });
+    return function unlock() { btns.forEach(function (b) { b.disabled = false; }); };
+  }
+
+  var toastTimer;
+  function toast(msg) {
+    var el = document.getElementById('toast');
+    if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; document.body.appendChild(el); }
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2500);
+  }
+
+  // ---------- loading the trip ----------
+  // quiet = a background refresh: if it fails, keep showing what we have.
+  function loadTrip(code, quiet) {
+    return Api.getTrip(code).then(function (raw) {
+      if (codeFromUrl() !== code) return;
+      if (!raw) {
+        state.trip = null; state.error = { notFound: true };
+        Store.forget(code);
+      } else {
+        state.trip = shape(code, raw); state.error = null;
+        Store.remember(code, raw.name);
+      }
+      render();
+    }, function (err) {
+      if (codeFromUrl() !== code) return;
+      if (quiet && state.trip) return;
+      state.trip = null; state.error = { message: err.message };
+      render();
+    });
+  }
+
   // ---------- screens ----------
   function homeView() {
-    var trips = data.trips.slice().reverse().map(function (t) {
-      return '<a class="trip-card" href="#/trip/' + t.id + '">' +
-        '<div class="grow"><div class="name">' + esc(t.name) + '</div>' +
-        '<div class="sub">' + plural(t.friends.length, 'friend') + ' · ' + rupees(Calc.total(t)) + ' spent</div></div>' +
-        '<span class="go">›</span></a>';
+    var trips = Store.myTrips().map(function (t) {
+      return '<a class="trip-card" href="#/t/' + esc(t.code) + '">' +
+        '<div class="grow"><div class="name">' + esc(t.name || 'Trip') + '</div>' +
+        '<div class="sub">Tap to open</div></div><span class="go">›</span></a>';
     }).join('');
 
     return '<header class="hero"><div class="hero-row"><div class="hero-text">' +
@@ -76,7 +122,14 @@
       '<button class="btn-primary big" type="submit" style="margin-top:0">Create trip</button></form>' +
       (trips
         ? '<div class="stack">' + trips + '</div>'
-        : '<p class="empty">No trips yet. Name your first trip above.</p>');
+        : '<p class="empty">No trips on this phone yet.<br>Start one above, or open a link a friend sent you.</p>');
+  }
+
+  function messageView(title, text, buttonHtml) {
+    return '<header class="hero"><div class="hero-top"><a class="back" href="#/">← Trips</a></div>' +
+      '<div class="hero-row"><div class="hero-text"><h1>' + esc(title) + '</h1></div></div></header>' +
+      '<div class="card roomy" style="margin-top:20px"><p style="overflow-wrap:anywhere">' + esc(text) + '</p>' +
+      (buttonHtml ? '<div style="margin-top:14px">' + buttonHtml + '</div>' : '') + '</div>';
   }
 
   function tripView(trip) {
@@ -94,7 +147,7 @@
     if (n > 0 && !getFriendMe(trip)) {
       mePicker = '<div class="section-head"><h2>Which one is you?</h2></div><div class="card"><div class="friends-row">' +
         trip.friends.map(function (f) {
-          return '<button class="pill" data-action="set-me" data-id="' + f.id + '">' + avatar(trip, f, 'sm') + esc(f.name) + '</button>';
+          return '<button class="pill" data-action="set-me" data-id="' + esc(f.id) + '">' + avatar(trip, f, 'sm') + esc(f.name) + '</button>';
         }).join('') + '</div></div>';
     }
 
@@ -115,7 +168,7 @@
         '<div class="sub">' + (payer ? (isMe(trip, payer) ? 'You' : esc(payer.name)) : 'Someone') + ' paid · ' + niceDate(e.date) +
         ' · split ' + e.splitIds.length + '</div></div>' +
         '<div class="amt">' + rupees(e.amount) + '</div>' +
-        '<button class="icon-btn" data-action="ask-delete-expense" data-id="' + e.id + '" aria-label="Delete ' + esc(e.title) + '">✕</button></div>';
+        '<button class="icon-btn" data-action="ask-delete-expense" data-id="' + esc(e.id) + '" aria-label="Delete ' + esc(e.title) + '">✕</button></div>';
     }).join('');
 
     return '<header class="hero">' +
@@ -130,7 +183,8 @@
       mePicker +
       '<div class="section-head"><h2>Friends</h2></div>' +
       '<div class="card"><div class="friends-row">' + friendPills +
-      '<button class="pill add" data-action="open-friends">＋ ' + (n ? 'Add / remove' : 'Add friends') + '</button></div></div>' +
+      '<button class="pill add" data-action="open-friends">＋ ' + (n ? 'Add / remove' : 'Add friends') + '</button>' +
+      '<button class="pill add" data-action="share">🔗 Share link</button></div></div>' +
 
       '<div class="section-head"><h2>Balances</h2>' +
       (n > 1 ? '<button class="link-btn" data-action="open-settle">Settle up</button>' : '') + '</div>' +
@@ -145,13 +199,29 @@
       '<button class="fab" data-action="open-expense">＋ Add expense</button>';
   }
 
-  function getFriendMe(trip) { return friendById(trip, trip.meId); }
-
   function render() {
-    var id = tripIdFromUrl();
-    var trip = id ? getTrip(id) : null;
-    if (id && !trip) { location.hash = '#/'; return; }
-    appEl.innerHTML = trip ? tripView(trip) : homeView();
+    var code = codeFromUrl();
+    if (!code) {
+      state.code = null; state.trip = null; state.error = null;
+      appEl.innerHTML = homeView();
+      return;
+    }
+    if (state.code !== code) {
+      state.code = code; state.trip = null; state.error = null;
+      loadTrip(code, false);
+    }
+    if (state.trip) {
+      appEl.innerHTML = tripView(state.trip);
+    } else if (state.error && state.error.notFound) {
+      appEl.innerHTML = messageView('Trip not found',
+        'This link doesn\'t match any trip. It may be mistyped, or the trip was deleted.',
+        '<a class="btn-primary" style="display:inline-flex;align-items:center" href="#/">Back to your trips</a>');
+    } else if (state.error) {
+      appEl.innerHTML = messageView('Couldn\'t load the trip', state.error.message,
+        '<button class="btn-primary" data-action="retry">Try again</button>');
+    } else {
+      appEl.innerHTML = messageView('Loading…', 'Getting your trip.', '');
+    }
   }
 
   // ---------- sheets (pop-ups from the bottom) ----------
@@ -173,7 +243,7 @@
   function openFriends(trip, message) {
     var pills = trip.friends.map(function (f) {
       return '<span class="pill">' + avatar(trip, f, 'sm') + label(trip, f) +
-        '<button class="icon-btn" style="width:32px;height:32px;margin-left:-4px" data-action="remove-friend" data-id="' + f.id +
+        '<button class="icon-btn" style="width:32px;height:32px;margin-left:-4px" data-action="remove-friend" data-id="' + esc(f.id) +
         '" aria-label="Remove ' + esc(f.name) + '">✕</button></span>';
     }).join('');
     openSheet(sheetHead('Add friends') +
@@ -192,10 +262,10 @@
       return;
     }
     var payerOpts = trip.friends.map(function (f) {
-      return '<option value="' + f.id + '"' + (isMe(trip, f) ? ' selected' : '') + '>' + label(trip, f) + '</option>';
+      return '<option value="' + esc(f.id) + '"' + (isMe(trip, f) ? ' selected' : '') + '>' + label(trip, f) + '</option>';
     }).join('');
     var chips = trip.friends.map(function (f) {
-      return '<label class="chip"><input type="checkbox" name="split" value="' + f.id + '" checked><span>' + label(trip, f) + '</span></label>';
+      return '<label class="chip"><input type="checkbox" name="split" value="' + esc(f.id) + '" checked><span>' + label(trip, f) + '</span></label>';
     }).join('');
     openSheet(sheetHead('Add expense') +
       '<form data-form="add-expense" novalidate>' +
@@ -213,7 +283,8 @@
   function openConfirm(message, buttonLabel, action, id) {
     openSheet(sheetHead('Are you sure?') +
       '<p style="margin-top:12px;overflow-wrap:anywhere">' + esc(message) + '</p>' +
-      '<div class="inline" style="margin-top:18px">' +
+      '<p class="error" data-error></p>' +
+      '<div class="inline" style="margin-top:12px">' +
       '<button class="btn-plain" data-action="close-sheet" style="flex:1">Cancel</button>' +
       '<button class="btn-danger" data-action="' + action + '" data-id="' + esc(id) + '" style="flex:1">' + esc(buttonLabel) + '</button></div>');
   }
@@ -237,8 +308,25 @@
       '<button class="btn-plain" data-action="close-sheet" style="width:100%;margin-top:14px">Done</button>');
   }
 
+  function shareLink(trip) {
+    var url = location.href.split('#')[0] + '#/t/' + trip.code;
+    if (navigator.share) {
+      navigator.share({ title: trip.name, text: 'Join our trip "' + trip.name + '" on Split with friends', url: url })
+        .catch(function () { /* the person closed the share menu */ });
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { toast('Link copied'); }, function () { showLinkSheet(url); });
+    } else {
+      showLinkSheet(url);
+    }
+  }
+  function showLinkSheet(url) {
+    openSheet(sheetHead('Share link') +
+      '<p class="hint">Anyone with this link can see and change this trip.</p>' +
+      '<input type="text" readonly value="' + esc(url) + '" onfocus="this.select()" style="margin-top:12px">' +
+      '<button class="btn-plain" data-action="close-sheet" style="width:100%;margin-top:14px">Done</button>');
+  }
+
   // ---------- actions ----------
-  function currentTrip() { return getTrip(tripIdFromUrl()); }
   function setError(form, msg) {
     var el = form.querySelector('[data-error]');
     if (el) el.textContent = msg;
@@ -248,43 +336,68 @@
     var target = ev.target.closest('[data-action]');
     if (!target) return;
     var action = target.getAttribute('data-action');
-    var trip = currentTrip();
+    var trip = state.trip;
+    var code = state.code;
 
     if (action === 'close-sheet-bg') {
       if (ev.target === target) closeSheet(); // only a tap on the dark area, not inside the sheet
     } else if (action === 'close-sheet') {
       closeSheet();
+    } else if (action === 'retry') {
+      state.code = null; render();
     } else if (action === 'open-friends' && trip) {
       openFriends(trip);
     } else if (action === 'open-expense' && trip) {
       openExpense(trip);
     } else if (action === 'open-settle' && trip) {
       openSettle(trip);
+    } else if (action === 'share' && trip) {
+      shareLink(trip);
     } else if (action === 'set-me' && trip) {
-      trip.meId = target.getAttribute('data-id');
+      var meId = target.getAttribute('data-id');
+      Store.setMe(code, meId);
+      trip.meId = meId;
       var me = getFriendMe(trip);
       if (me) Store.setMyName(me.name);
-      persist(); render();
+      render();
     } else if (action === 'remove-friend' && trip) {
-      var id = target.getAttribute('data-id');
-      var used = trip.expenses.some(function (e) { return e.payerId === id || e.splitIds.indexOf(id) !== -1; });
-      if (used) { openFriends(trip, 'This friend is part of an expense, so they can\'t be removed.'); return; }
-      trip.friends = trip.friends.filter(function (f) { return f.id !== id; });
-      persist(); render(); openFriends(trip);
+      var fid = target.getAttribute('data-id');
+      var unlock = lock(target);
+      Api.removeFriend(code, fid).then(function () {
+        return loadTrip(code, true);
+      }).then(function () {
+        if (state.trip) openFriends(state.trip);
+      }, function (err) {
+        unlock();
+        openFriends(trip, err.message);
+      });
     } else if (action === 'ask-delete-expense' && trip) {
       var ex = trip.expenses.filter(function (e) { return e.id === target.getAttribute('data-id'); })[0];
       if (ex) openConfirm('Delete the expense "' + ex.title + '" (' + rupees(ex.amount) + ')?', 'Delete expense', 'do-delete-expense', ex.id);
     } else if (action === 'do-delete-expense' && trip) {
-      var eid = target.getAttribute('data-id');
-      trip.expenses = trip.expenses.filter(function (e) { return e.id !== eid; });
-      persist(); closeSheet(); render();
+      var unlockE = lock(target);
+      Api.deleteExpense(code, target.getAttribute('data-id')).then(function () {
+        closeSheet();
+        return loadTrip(code, true);
+      }, function (err) {
+        unlockE();
+        var box = sheetEl.querySelector('[data-error]');
+        if (box) box.textContent = err.message;
+      });
     } else if (action === 'ask-delete-trip' && trip) {
-      openConfirm('Delete the trip "' + trip.name + '" with all its friends and expenses? This can\'t be undone.', 'Delete trip', 'do-delete-trip', trip.id);
+      openConfirm('Delete the trip "' + trip.name + '"? It disappears for everyone with the link, and is erased for good after 30 days.',
+        'Delete trip', 'do-delete-trip', code);
     } else if (action === 'do-delete-trip') {
-      var tid = target.getAttribute('data-id');
-      data.trips = data.trips.filter(function (t) { return t.id !== tid; });
-      persist(); closeSheet();
-      if (location.hash !== '#/') location.hash = '#/'; else render();
+      var unlockT = lock(target);
+      Api.deleteTrip(target.getAttribute('data-id')).then(function () {
+        Store.forget(target.getAttribute('data-id'));
+        closeSheet();
+        if (location.hash !== '#/') location.hash = '#/'; else render();
+      }, function (err) {
+        unlockT();
+        var box = sheetEl.querySelector('[data-error]');
+        if (box) box.textContent = err.message;
+      });
     }
   });
 
@@ -293,27 +406,42 @@
     if (!form) return;
     ev.preventDefault();
     var kind = form.getAttribute('data-form');
-    var trip = currentTrip();
+    var trip = state.trip;
+    var code = state.code;
+    var unlock;
 
     if (kind === 'new-trip') {
       var name = form.elements.name.value.trim();
       var myName = form.elements.me.value.trim();
       if (!name) { setError(form, 'Give your trip a name.'); return; }
       if (!myName) { setError(form, 'Type your name so your friends know who you are.'); return; }
-      var meFriend = { id: uid(), name: myName };
-      Store.setMyName(myName);
-      var t = { id: uid(), name: name, createdAt: new Date().toISOString(), meId: meFriend.id, friends: [meFriend], expenses: [] };
-      data.trips.push(t);
-      persist();
-      location.hash = '#/trip/' + t.id;
+      setError(form, '');
+      unlock = lock(form);
+      Api.createTrip(name, myName).then(function (res) {
+        Store.setMyName(myName);
+        Store.remember(res.code, name);
+        Store.setMe(res.code, res.my_friend_id);
+        location.hash = '#/t/' + res.code;
+      }, function (err) {
+        unlock();
+        setError(form, err.message);
+      });
 
     } else if (kind === 'add-friend' && trip) {
       var fname = form.elements.name.value.trim();
       if (!fname) { setError(form, 'Type a name first.'); return; }
       var dup = trip.friends.some(function (f) { return f.name.toLowerCase() === fname.toLowerCase(); });
       if (dup) { setError(form, fname + ' is already on this trip.'); return; }
-      trip.friends.push({ id: uid(), name: fname });
-      persist(); render(); openFriends(trip);
+      setError(form, '');
+      unlock = lock(form);
+      Api.addFriend(code, fname).then(function () {
+        return loadTrip(code, true);
+      }).then(function () {
+        if (state.trip) openFriends(state.trip);
+      }, function (err) {
+        unlock();
+        setError(form, err.message);
+      });
 
     } else if (kind === 'add-expense' && trip) {
       var title = form.elements.title.value.trim();
@@ -325,11 +453,15 @@
       if (!amount || amount < 1) { setError(form, 'Enter an amount of at least ₹1.'); return; }
       if (amount > MAX_AMOUNT) { setError(form, 'That amount is too large.'); return; }
       if (splitIds.length === 0) { setError(form, 'Pick at least one person to split between.'); return; }
-      trip.expenses.push({
-        id: uid(), title: title, amount: amount, payerId: form.elements.payer.value,
-        splitIds: splitIds, date: new Date().toISOString()
+      setError(form, '');
+      unlock = lock(form);
+      Api.addExpense(code, title, amount, form.elements.payer.value, splitIds).then(function () {
+        closeSheet();
+        return loadTrip(code, true);
+      }, function (err) {
+        unlock();
+        setError(form, err.message);
       });
-      persist(); closeSheet(); render();
     }
   });
 
@@ -362,6 +494,13 @@
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape') closeSheet();
   });
+
+  // Pick up what friends added on their phones: when you come back to the page, and every 20 seconds.
+  function refreshQuietly() {
+    if (state.trip && state.code && !document.hidden) loadTrip(state.code, true);
+  }
+  document.addEventListener('visibilitychange', refreshQuietly);
+  setInterval(function () { if (!sheetEl.firstChild) refreshQuietly(); }, REFRESH_EVERY_MS);
 
   window.addEventListener('hashchange', function () { closeSheet(); render(); window.scrollTo(0, 0); });
   render();

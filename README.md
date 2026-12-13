@@ -2,7 +2,7 @@
 
 A phone-friendly web app for splitting costs on a group trip. Create a trip, add friends, add expenses, and see who pays whom to settle up. No login.
 
-**Status:** version 1 built. Data is saved in this browser only.
+**Status:** trips are saved online (Supabase), so a trip link works on any phone once the app is hosted. See `docs/DATABASE.md`.
 
 ## How to open it
 Double-click `index.html`. It opens in your browser. Nothing to install.
