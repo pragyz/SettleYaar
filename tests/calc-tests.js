@@ -76,5 +76,24 @@ function runCalcTests() {
   check('design sample: balances add up to zero', sum(b) === 0);
   check('design sample: Aarav is owed 18470 (paid 28200, share 9730)', b.Aarav === 18470);
 
+  // "Why this amount?" breakdown
+  var bt = trip([A, B, C], [
+    { id: 'e1', title: 'Hotel', amount: 3000, payerId: A, splitIds: [A, B, C] },
+    { id: 'e2', title: 'Dinner', amount: 600, payerId: B, splitIds: [A, B, C] },
+    { id: 'e3', title: 'Cab', amount: 100, payerId: C, splitIds: [A, B, C] }
+  ]);
+  var bal = Calc.balances(bt);
+  var allMatch = [A, B, C].every(function (id) {
+    var net = Calc.breakdown(bt, id).reduce(function (s, x) { return s + x.net; }, 0);
+    return net === bal[id];
+  });
+  check('breakdown: each person\'s lines add up to their balance', allMatch);
+  var aLines = Calc.breakdown(bt, A);
+  check('breakdown: Asha paid 3000 and her Hotel share is 1000', aLines[0].paid === 3000 && aLines[0].share === 1000 && aLines[0].net === 2000);
+  var cab = Calc.breakdown(bt, A)[2];
+  check('breakdown: leftover rupee shows in the share (Asha pays 34 of the 100 cab)', cab.share === 34 && cab.net === -34);
+  var some = trip([A, B, C], [{ id: 'e1', title: 'Cab', amount: 300, payerId: C, splitIds: [B, C] }]);
+  check('breakdown: someone not in an expense has no line for it', Calc.breakdown(some, A).length === 0);
+
   return results;
 }

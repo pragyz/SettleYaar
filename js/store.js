@@ -19,9 +19,13 @@ var Store = (function () {
 
   function myTrips() { return read(); }
 
-  function remember(code, name) {
+  // Remembers a trip (and its look, so a home card can show before the internet answers).
+  function remember(code, name, color, emoji) {
     var list = read(), t = find(list, code);
-    if (t) t.name = name; else list.unshift({ code: code, name: name, meId: null });
+    if (!t) { t = { code: code, name: name, meId: null }; list.unshift(t); }
+    t.name = name;
+    if (color) t.color = color;
+    if (emoji) t.emoji = emoji;
     write(list);
   }
   function forget(code) {

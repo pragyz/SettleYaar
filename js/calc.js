@@ -47,9 +47,26 @@ var Calc = (function () {
     return out;
   }
 
+  // "Why this amount?": every expense that touches one person, with what they paid,
+  // what their share was, and the difference. The differences add up to their balance.
+  function breakdown(trip, friendId) {
+    var known = {};
+    trip.friends.forEach(function (f) { known[f.id] = true; });
+    var out = [];
+    trip.expenses.forEach(function (e) {
+      var ids = e.splitIds.filter(function (id) { return known[id]; });
+      if (!known[e.payerId] || ids.length === 0) return;
+      var paid = e.payerId === friendId ? e.amount : 0;
+      var share = shares(e.amount, ids)[friendId] || 0;
+      if (!paid && !share) return;
+      out.push({ id: e.id, title: e.title, amount: e.amount, paid: paid, share: share, net: paid - share });
+    });
+    return out;
+  }
+
   function total(trip) {
     return trip.expenses.reduce(function (sum, e) { return sum + e.amount; }, 0);
   }
 
-  return { shares: shares, balances: balances, settle: settle, total: total };
+  return { shares: shares, balances: balances, settle: settle, breakdown: breakdown, total: total };
 })();

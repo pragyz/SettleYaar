@@ -33,8 +33,8 @@ Friend groups of 3 to 8 people on a trip in India, all on phones, who want a qui
 - At least 80% of visits come from phones.
 
 ## 7. MVP scope
-**In:** create a trip; add friends; add expenses (what for, who paid, amount in rupees, who shares it, split equally); each person's balance; simplest "who pays whom" list; works well on a phone; no login.
-**Out for now:** login, unequal splits, other currencies, notifications, receipts and photos.
+**In:** create a trip; add friends; add expenses (what for, who paid, amount in rupees, who shares it, split equally); each person's balance; simplest "who pays whom" list; works well on a phone; no login needed. Optional login (email + code) keeps your trips on any phone.
+**Out for now:** required login, unequal splits, other currencies, notifications, receipts and photos.
 
 **Important:** in version 1, data is saved in one browser only. So the shared link only works for everyone once data moves online (the later step in the build plan).
 

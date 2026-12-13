@@ -7,7 +7,7 @@ I'm a product manager learning to build small web apps with AI. I'm not a develo
 - Make sensible technical choices yourself, and tell me in one line what you chose and why.
 - Keep answers short.
 
-# Project: Split with friends
+# Project: SettleYaar (money sorted, friendship untouched)
 A phone-friendly web app for splitting costs on a group trip. No login.
 
 ## Folders

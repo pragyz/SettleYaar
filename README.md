@@ -1,4 +1,4 @@
-# Split with friends
+# SettleYaar
 
 A phone-friendly web app for splitting costs on a group trip. Create a trip, add friends, add expenses, and see who pays whom to settle up. No login.
 
@@ -14,3 +14,6 @@ Double-click `index.html`. It opens in your browser. Nothing to install.
 - `docs/`: product documents, including `PRD.md`
 - `design/`: the design
 - `tests/`: test results
+
+
+Login is optional (email + 6-digit code). One-time setup steps: docs/LOGIN_SETUP.md.
