@@ -1,6 +1,6 @@
 # AI workflow: Split with friends
 
-A phone-friendly web app for splitting trip costs among friends. No login. Live at https://pragyz.github.io/Split-With-Friends/
+A phone-friendly web app for splitting trip costs among friends. No login. Live at https://pragyz.github.io/SettleYaar/
 
 ## 1. AI tools used
 
@@ -91,4 +91,4 @@ Everything not listed here was an AI default that I accepted.
 | **Hiding instead of deleting** | Mark something deleted and erase it later, so mistakes can be undone. | `trips.deleted_at` and the nightly job that erases trips hidden for 30 days |
 | **Tests and acceptance checks** | Tests check the maths automatically. Acceptance checks are "when I do X, I should see Y" scenarios. | `tests/calc-tests.js`, `docs/ACCEPTANCE.md`, `tests/results-2026-12-13.md` and `tests/screenshots/` |
 | **Git commit and repository** | A commit is a saved snapshot of the project. A repository is the project plus all its snapshots. | Two commits so far ("First commit" and "Connect the app to the online database"), pushed to a public GitHub repository |
-| **Deployment (hosting)** | Putting the app on the internet so other people can open it. | GitHub Pages serves the files at https://pragyz.github.io/Split-With-Friends/ |
+| **Deployment (hosting)** | Putting the app on the internet so other people can open it. | GitHub Pages serves the files at https://pragyz.github.io/SettleYaar/ |
