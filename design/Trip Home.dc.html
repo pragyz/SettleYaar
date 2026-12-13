@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics><meta name="design_doc_mode" content="canvas"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Nunito:wght@700;800&family=Bricolage+Grotesque:wght@400;600;800&family=Outfit:wght@400;500;700&family=DM+Serif+Display&family=DM+Sans:wght@400;500;700&family=Archivo+Black&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet"><style>body{margin:0;background:#ecebe6;font-family:system-ui,sans-serif}a{color:#1a1a1a}a:hover{color:#2a78d6}.dv-turn{padding:40px 44px 32px}.dv-thd{display:flex;align-items:baseline;gap:10px;margin:0 0 20px}.dv-tid{font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#1a1a1a;color:#fff;border-radius:4px;text-decoration:none}.dv-tname{font:600 13px/1.2 system-ui,sans-serif;color:#1a1a1a}.dv-opts{display:flex;flex-wrap:wrap;gap:36px;align-items:flex-start}.dv-opt{flex:none;display:flex;flex-direction:column;gap:9px;scroll-margin-top:16px}.dv-oid{font:600 10.5px ui-monospace,Menlo,monospace;padding:3px 7px;background:rgba(0,0,0,.08);color:#1a1a1a;border-radius:5px;text-decoration:none}.dv-olabel{display:flex;align-items:baseline;gap:8px;font:600 13px/1.3 system-ui,sans-serif;color:#1a1a1a}.dv-olabel i{font:400 12px/1.3 system-ui,sans-serif;color:rgba(0,0,0,.55);font-style:normal}.dv-opt:target .dv-oid{background:#2a78d6;color:#fff}.dv-next{margin:22px 0 0;font:12px/1.5 system-ui,sans-serif;color:rgba(0,0,0,.5)}</style></helmet>
+<section class="dv-turn" id="t2">
+<div class="dv-thd"><a class="dv-tid" href="#t2">2</a><span class="dv-tname">Based on your screenshot — coral-to-orange gradients, peach ground, glossy rounded cards, hex button (avatars are placeholders)</span></div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="2a"><div class="dv-olabel"><a class="dv-oid" href="#2a">2a</a>Peach Glass <i>Closest to the reference: orange header, coral total card, white sheet.</i></div>
+<div style="width:390px;background:#FFF3E8;border-radius:40px;overflow:hidden;font-family:'Poppins',sans-serif;color:#3B2A2A;box-shadow:0 10px 36px rgba(244,96,79,.25);padding-bottom:26px;position:relative">
+<div style="background:linear-gradient(160deg,#FFC067,#F7A234);padding:28px 22px 30px;border-radius:0 0 40px 40px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+<div style="color:#fff;padding-top:6px;min-width:0;flex:1"><div style="font-size:15px;opacity:.95">12–16 Nov · 5 friends</div><div style="font-size:30px;font-weight:700;line-height:1.15;margin-top:6px">Goa Gang</div><div style="margin-top:14px;display:flex"><sc-for list="{{ people }}" as="p" hint-placeholder-count="5"><div style="width:38px;height:38px;border-radius:50%;background:{{ p.av }};border:3px solid #fff;margin-right:-8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:14px">{{ p.i }}</div></sc-for></div></div>
+<div style="width:140px;flex:none;box-sizing:border-box;background:linear-gradient(160deg,#FF7A70,#F2554A);border-radius:26px;padding:18px 14px;text-align:center;color:#fff;box-shadow:0 12px 24px rgba(242,85,74,.4)"><div style="font-size:14px;opacity:.9">Total spent</div><div style="font-size:28px;font-weight:700;margin-top:4px">{{ total }}</div><div style="font-size:13px;margin-top:6px;opacity:.9">{{ perHead }} each</div></div></div>
+<div style="padding:22px 20px 0;display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:19px;font-weight:600">Balances</span><span style="font-size:14px;color:#E08A3C">Settle up</span></div>
+<div style="margin:10px 20px 0;background:#fff;border-radius:28px;padding:4px 16px;box-shadow:0 8px 20px rgba(247,162,52,.15)">
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:12px;min-height:60px"><div style="width:42px;height:42px;border-radius:50%;background:{{ p.av }};display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600">{{ p.i }}</div><div style="flex:1"><div style="font-size:16px;font-weight:500">{{ p.name }}</div><div style="font-size:13px;color:#9A8480">{{ p.verb }}</div></div><div style="font-size:17px;font-weight:600;color:{{ p.colE }};white-space:nowrap">{{ p.sign }}{{ p.abs }}</div></div></sc-for></div>
+<div style="padding:22px 20px 0;font-size:19px;font-weight:600">Expenses</div>
+<div style="padding:10px 20px 0;display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{ expenses }}" as="e" hint-placeholder-count="4"><div style="background:#fff;border-radius:24px;padding:12px 16px;display:flex;align-items:center;gap:12px;min-height:48px;box-shadow:0 6px 16px rgba(247,162,52,.12)"><div style="width:46px;height:46px;border-radius:16px;background:linear-gradient(160deg,#FFD9A0,#FFB347);display:flex;align-items:center;justify-content:center;font-size:22px">{{ e.icon }}</div><div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:500">{{ e.title }}</div><div style="font-size:13px;color:#9A8480">{{ e.payer }} paid · {{ e.day }}</div></div><div style="font-size:16px;font-weight:600">{{ e.amt }}</div></div></sc-for></div>
+<div style="margin:22px 20px 0;height:68px;border-radius:99px;background:linear-gradient(90deg,#FF6B5F,#FFA94D);color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;font-weight:600;box-shadow:0 10px 22px rgba(242,85,74,.4)">＋ Add expense</div></div></div>
+
+<div class="dv-opt" id="2b"><div class="dv-olabel"><a class="dv-oid" href="#2b">2b</a>Coral Rush <i>Full-bleed coral gradient, floating white cards, one bright pill.</i></div>
+<div style="width:390px;background:linear-gradient(170deg,#FF7A70 0%,#F2554A 45%,#F7893A 100%);border-radius:40px;overflow:hidden;font-family:'Nunito',sans-serif;color:#fff;box-shadow:0 10px 36px rgba(244,96,79,.35);padding:28px 20px 26px;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:20px">←</span><span style="font-size:18px;font-weight:800">Goa Gang</span><span style="width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center">⋯</span></div>
+<div style="text-align:center;margin-top:24px"><div style="font-size:16px;font-weight:700;opacity:.9">Total spent</div><div style="font-size:58px;font-weight:800;line-height:1.1">{{ total }}</div><div style="display:inline-block;margin-top:6px;background:rgba(255,255,255,.22);padding:8px 16px;border-radius:99px;font-size:15px;font-weight:700">{{ perHead }} per person</div></div>
+<div style="display:flex;gap:12px;margin-top:22px;overflow:hidden">
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="5"><div style="flex:1;min-width:0;background:#fff;border-radius:22px;padding:12px 2px;text-align:center;color:#3B2A2A;box-shadow:0 8px 18px rgba(120,20,10,.2)"><div style="width:38px;height:38px;border-radius:50%;background:{{ p.av }};margin:0 auto;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800">{{ p.i }}</div><div style="font-size:13px;font-weight:700;margin-top:6px">{{ p.name }}</div><div style="font-size:13px;font-weight:800;color:{{ p.colE }};white-space:nowrap">{{ p.sign }}{{ p.abs }}</div></div></sc-for></div>
+<div style="margin-top:22px;background:#fff;border-radius:30px;padding:8px 16px;color:#3B2A2A;box-shadow:0 12px 26px rgba(120,20,10,.25)">
+<sc-for list="{{ expenses }}" as="e" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:12px;min-height:62px;border-bottom:1px solid #FFE6D6"><div style="font-size:24px;width:34px;text-align:center">{{ e.icon }}</div><div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:800">{{ e.title }}</div><div style="font-size:14px;font-weight:700;color:#A99088">{{ e.payer }} · {{ e.day }}</div></div><div style="font-size:17px;font-weight:800">{{ e.amt }}</div></div></sc-for></div>
+<div style="margin-top:22px;height:68px;border-radius:99px;background:#fff;color:#F2554A;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;box-shadow:0 10px 24px rgba(120,20,10,.3)">＋ Add expense</div></div></div>
+
+<div class="dv-opt" id="2c"><div class="dv-olabel"><a class="dv-oid" href="#2c">2c</a>Balance Bars <i>Airy white with peach tint; balances as slider-style bars; hex button in a floating tab bar.</i></div>
+<div style="width:390px;background:linear-gradient(180deg,#FFF6EE,#FFFFFF 40%);border-radius:40px;overflow:hidden;font-family:'Poppins',sans-serif;color:#3B2A2A;box-shadow:0 10px 36px rgba(244,96,79,.2);padding:28px 20px 0;box-sizing:border-box;position:relative">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:22px;width:44px;height:44px;display:flex;align-items:center">←</span><span style="font-size:20px;font-weight:600">Goa Gang</span><span style="width:44px;height:44px;display:flex;align-items:center;justify-content:flex-end;font-size:20px">⚙</span></div>
+<div style="display:flex;gap:12px;margin-top:14px"><div style="flex:1.2;background:linear-gradient(160deg,#FF7A70,#F2554A);border-radius:26px;padding:16px;color:#fff;box-shadow:0 10px 20px rgba(242,85,74,.35)"><div style="font-size:13px;opacity:.9">Total spent</div><div style="font-size:30px;font-weight:700">{{ total }}</div></div><div style="flex:1;background:linear-gradient(160deg,#FFC067,#F7A234);border-radius:26px;padding:16px;color:#fff;box-shadow:0 10px 20px rgba(247,162,52,.35)"><div style="font-size:13px;opacity:.9">Per person</div><div style="font-size:30px;font-weight:700">{{ perHead }}</div></div></div>
+<div style="display:flex;justify-content:space-between;margin-top:24px;font-size:15px;color:#9A8480"><span>Balances</span><span style="color:#3B2A2A;font-weight:600">5 people</span></div>
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:12px;padding:12px 0"><div style="width:44px;height:44px;border-radius:50%;background:{{ p.av }};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600">{{ p.i }}</div><div style="flex:1"><div style="display:flex;justify-content:space-between;font-size:15px"><span style="font-weight:500">{{ p.name }}</span><span style="font-weight:600;color:{{ p.colE }};white-space:nowrap">{{ p.sign }}{{ p.abs }}</span></div><div style="height:10px;border-radius:99px;background:#F3E6DC;margin-top:8px"><div style="height:10px;border-radius:99px;width:{{ p.w }};background:{{ p.barG }}"></div></div></div></div></sc-for>
+<div style="margin-top:14px;font-size:15px;color:#9A8480">Expenses</div>
+<sc-for list="{{ expenses }}" as="e" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:12px;min-height:62px"><div style="width:44px;height:44px;border-radius:50%;background:#FFEBD6;display:flex;align-items:center;justify-content:center;font-size:20px">{{ e.icon }}</div><div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:500">{{ e.title }}</div><div style="font-size:13px;color:#9A8480">{{ e.payer }} · {{ e.day }}</div></div><div style="font-size:16px;font-weight:600">{{ e.amt }}</div></div></sc-for>
+<div style="height:104px"></div>
+<div style="position:absolute;left:16px;right:16px;bottom:16px;height:72px;background:#fff;border-radius:36px;box-shadow:0 10px 30px rgba(244,96,79,.25);display:flex;align-items:center;justify-content:space-between;padding:0 28px;color:#C9A89A;font-size:22px"><span>⌂</span><span>◔</span><div style="width:76px;height:76px;margin-top:-22px;border-radius:26px;background:linear-gradient(160deg,#FFB347,#F2554A);color:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;box-shadow:0 10px 22px rgba(242,85,74,.45)">＋</div><span>☺</span><span>⋯</span></div></div></div>
+
+<div class="dv-opt" id="2d"><div class="dv-olabel"><a class="dv-oid" href="#2d">2d</a>Ember Night <i>Same coral and orange, flipped onto deep maroon — glowing, evening-out mood.</i></div>
+<div style="width:390px;background:#2A1216;border-radius:40px;overflow:hidden;font-family:'Poppins',sans-serif;color:#FFEDE4;box-shadow:0 10px 36px rgba(0,0,0,.35);padding:28px 20px 26px;box-sizing:border-box;position:relative">
+<div style="position:absolute;top:-80px;right:-60px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,122,112,.55),rgba(255,122,112,0) 70%)"></div>
+<div style="display:flex;justify-content:space-between;align-items:center;position:relative;color:#E9B8A8"><span style="font-size:15px">← Trips</span><span style="font-size:15px">12–16 Nov</span></div>
+<div style="font-size:30px;font-weight:600;margin-top:18px;position:relative">Goa Gang</div>
+<div style="margin-top:16px;border-radius:30px;padding:20px;background:linear-gradient(150deg,#FF7A70,#F2554A 60%,#F7893A);color:#fff;position:relative;box-shadow:0 14px 30px rgba(242,85,74,.35)"><div style="font-size:14px;opacity:.9">Total spent</div><div style="font-size:46px;font-weight:700;line-height:1.15">{{ total }}</div><div style="font-size:14px;opacity:.95">{{ perHead }} each · 5 friends</div></div>
+<div style="margin-top:22px;font-size:17px;font-weight:600">Balances</div>
+<div style="margin-top:8px;background:#3A1D22;border-radius:26px;padding:4px 16px">
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:12px;min-height:60px;border-bottom:1px solid #4B2A30"><div style="width:40px;height:40px;border-radius:50%;background:{{ p.av }};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600">{{ p.i }}</div><div style="flex:1;font-size:16px">{{ p.name }}<div style="font-size:13px;color:#C99A8C">{{ p.verb }}</div></div><div style="font-size:17px;font-weight:600;color:{{ p.colF }};white-space:nowrap">{{ p.sign }}{{ p.abs }}</div></div></sc-for></div>
+<div style="margin-top:22px;font-size:17px;font-weight:600">Expenses</div>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+<sc-for list="{{ expenses }}" as="e" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:12px;min-height:60px;background:#3A1D22;border-radius:22px;padding:0 14px"><div style="font-size:22px">{{ e.icon }}</div><div style="flex:1;min-width:0"><div style="font-size:16px">{{ e.title }}</div><div style="font-size:13px;color:#C99A8C">{{ e.payer }} · {{ e.day }}</div></div><div style="font-size:16px;font-weight:600">{{ e.amt }}</div></div></sc-for></div>
+<div style="margin-top:22px;height:68px;border-radius:99px;background:linear-gradient(90deg,#FF6B5F,#FFB347);color:#2A1216;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;box-shadow:0 0 34px rgba(255,140,90,.45);position:relative">＋ Add expense</div></div></div>
+
+</div>
+<p class="dv-next">Try next: "2a with the bars from <a class="dv-oid" href="#2c">2c</a>" · "make <a class="dv-oid" href="#2d">2d</a> light mode" · "add a settle-up screen for <a class="dv-oid" href="#2a">2a</a>"</p>
+</section>
+<section class="dv-turn" id="t1">
+<div class="dv-thd"><a class="dv-tid" href="#t1">1</a><span class="dv-tname">Trip home — four directions (no references arrived, so palettes are my own)</span></div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="1a"><div class="dv-olabel"><a class="dv-oid" href="#1a">1a</a>Haldi Market <i>Warm, sunny, friendly — turmeric and cream, chunky rounded cards.</i></div>
+<div style="width:390px;background:#FFF4DC;border-radius:36px;overflow:hidden;font-family:'Bricolage Grotesque',sans-serif;color:#3A2410;box-shadow:0 8px 30px rgba(0,0,0,.15);padding-bottom:24px">
+<div style="background:#F5A623;padding:28px 22px 74px;border-radius:0 0 36px 36px">
+<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:600">← Trips</div><div style="font-size:15px;font-weight:600;background:#FFF4DC;padding:10px 16px;border-radius:99px;min-height:24px">5 friends</div></div>
+<div style="font-size:34px;font-weight:800;margin-top:18px;line-height:1.05">Goa Gang 🌴<br><span style="font-size:15px;font-weight:600">12–16 Nov</span></div></div>
+<div style="margin:-52px 18px 0;background:#fff;border-radius:28px;padding:20px 22px;box-shadow:0 6px 0 #E8D2A0"><div style="font-size:14px;font-weight:600;color:#8A6A3A">Total spent</div><div style="font-size:44px;font-weight:800;line-height:1.1">{{ total }}</div><div style="font-size:15px;color:#8A6A3A">{{ perHead }} per person</div></div>
+<div style="padding:24px 18px 0;font-size:20px;font-weight:800">Who owes whom</div>
+<div style="display:flex;gap:10px;padding:12px 18px 0;overflow:hidden">
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="5"><div style="flex:1;min-width:0;background:{{ p.bgA }};border-radius:20px;padding:12px 4px;text-align:center"><div style="width:44px;height:44px;border-radius:50%;background:#fff;margin:0 auto;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px">{{ p.i }}</div><div style="font-size:13px;font-weight:600;margin-top:6px">{{ p.name }}</div><div style="font-size:14px;font-weight:800;color:{{ p.colA }}">{{ p.sign }}{{ p.abs }}</div></div></sc-for></div>
+<div style="padding:24px 18px 0;font-size:20px;font-weight:800">Expenses</div>
+<div style="padding:10px 18px 0;display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{ expenses }}" as="e" hint-placeholder-count="4"><div style="background:#fff;border-radius:20px;padding:14px 16px;display:flex;align-items:center;gap:14px;min-height:44px"><div style="width:44px;height:44px;border-radius:14px;background:#FFE3A0;display:flex;align-items:center;justify-content:center;font-size:22px">{{ e.icon }}</div><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:600">{{ e.title }}</div><div style="font-size:14px;color:#8A6A3A">{{ e.payer }} paid · {{ e.day }}</div></div><div style="font-size:18px;font-weight:800">{{ e.amt }}</div></div></sc-for></div>
+<div style="margin:22px 18px 0;background:#3A2410;color:#FFF4DC;border-radius:99px;height:68px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:21px;font-weight:800;box-shadow:0 6px 0 #1d1108">＋ Add expense</div></div></div>
+
+<div class="dv-opt" id="1b"><div class="dv-olabel"><a class="dv-oid" href="#1b">1b</a>Midnight Chai <i>Calm night-out feel — deep plum, glowing marigold, soft glass cards.</i></div>
+<div style="width:390px;background:#1B1030;border-radius:36px;overflow:hidden;font-family:'Outfit',sans-serif;color:#F3EBFF;box-shadow:0 8px 30px rgba(0,0,0,.3);padding:28px 20px 24px;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:15px;color:#B9A6D9"><span>← Trips</span><span style="border:1px solid #4A3774;padding:10px 16px;border-radius:99px">⋯</span></div>
+<div style="font-size:15px;color:#FFB627;margin-top:22px;letter-spacing:.12em;text-transform:uppercase;font-weight:500">Goa Gang · 12–16 Nov</div>
+<div style="font-size:56px;font-weight:700;line-height:1.1;margin-top:4px">{{ total }}</div>
+<div style="font-size:15px;color:#B9A6D9">total spent · {{ perHead }} each</div>
+<div style="margin-top:22px;background:linear-gradient(160deg,#2C1B4D,#241440);border:1px solid #3B2A63;border-radius:26px;padding:6px 16px">
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:14px;min-height:62px;border-bottom:1px solid #35255A"><div style="width:42px;height:42px;border-radius:50%;background:#3B2A63;display:flex;align-items:center;justify-content:center;font-weight:700">{{ p.i }}</div><div style="flex:1;font-size:18px">{{ p.name }}<div style="font-size:13px;color:#B9A6D9">{{ p.verb }}</div></div><div style="font-size:19px;font-weight:700;color:{{ p.colB }}">{{ p.sign }}{{ p.abs }}</div></div></sc-for></div>
+<div style="font-size:15px;color:#B9A6D9;margin:24px 0 8px;letter-spacing:.08em;text-transform:uppercase">Expenses</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{ expenses }}" as="e" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:14px;min-height:64px;padding:0 4px"><div style="width:44px;height:44px;border-radius:14px;background:#2C1B4D;display:flex;align-items:center;justify-content:center;font-size:20px">{{ e.icon }}</div><div style="flex:1;min-width:0"><div style="font-size:17px">{{ e.title }}</div><div style="font-size:14px;color:#B9A6D9">{{ e.payer }} · {{ e.day }}</div></div><div style="font-size:18px;font-weight:500">{{ e.amt }}</div></div></sc-for></div>
+<div style="margin-top:22px;background:#FFB627;color:#1B1030;border-radius:22px;height:68px;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:700;box-shadow:0 0 36px rgba(255,182,39,.35)">＋ Add expense</div></div></div>
+
+<div class="dv-opt" id="1c"><div class="dv-olabel"><a class="dv-oid" href="#1c">1c</a>Paper Ledger <i>Quiet and trustworthy — a munim's khata: serif, ruled lines, red-ink stamps.</i></div>
+<div style="width:390px;background:#F6F1E6;border-radius:36px;overflow:hidden;font-family:'DM Sans',sans-serif;color:#1F2A24;box-shadow:0 8px 30px rgba(0,0,0,.15);padding:30px 24px 24px;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;font-size:15px;color:#6B6A5C;min-height:32px;align-items:center"><span>← All trips</span><span>Nov 2026</span></div>
+<div style="font-family:'DM Serif Display',serif;font-size:42px;line-height:1.05;margin-top:14px">Goa Gang</div>
+<div style="border-top:2px solid #1F2A24;border-bottom:1px solid #1F2A24;margin-top:16px;padding:14px 0;display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:15px;color:#6B6A5C">Total spent</span><span style="font-family:'DM Serif Display',serif;font-size:38px">{{ total }}</span></div>
+<div style="font-family:'DM Serif Display',serif;font-size:22px;margin-top:22px">Balances</div>
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="5"><div style="display:flex;align-items:center;min-height:56px;border-bottom:1px dashed #BDB59F;gap:10px"><div style="flex:1;font-size:18px;font-weight:500">{{ p.name }}</div><div style="font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:{{ p.colC }};border:1.5px solid {{ p.colC }};padding:4px 8px;border-radius:4px;transform:rotate(-2deg)">{{ p.stamp }}</div><div style="width:96px;text-align:right;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums">{{ p.abs }}</div></div></sc-for>
+<div style="font-family:'DM Serif Display',serif;font-size:22px;margin-top:24px">Entries</div>
+<sc-for list="{{ expenses }}" as="e" hint-placeholder-count="4"><div style="display:flex;align-items:center;min-height:60px;border-bottom:1px solid #D8D0BC;gap:12px"><div style="font-size:13px;color:#6B6A5C;width:34px">{{ e.day }}</div><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:500">{{ e.title }}</div><div style="font-size:14px;color:#6B6A5C">paid by {{ e.payer }}</div></div><div style="font-size:18px;font-variant-numeric:tabular-nums">{{ e.amt }}</div></div></sc-for>
+<div style="margin-top:24px;background:#1F4A3A;color:#F6F1E6;border-radius:6px;height:66px;display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:24px">+ Add expense</div></div></div>
+
+<div class="dv-opt" id="1d"><div class="dv-olabel"><a class="dv-oid" href="#1d">1d</a>Neon Bazaar <i>Loud and playful — hard shadows, thick outlines, sticker colours.</i></div>
+<div style="width:390px;background:#FFE94D;border-radius:36px;overflow:hidden;font-family:'Space Grotesk',sans-serif;color:#111;box-shadow:0 8px 30px rgba(0,0,0,.15);padding:26px 18px 24px;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700;font-size:15px;border:3px solid #111;background:#fff;padding:10px 14px;border-radius:12px">← Back</span><span style="font-weight:700;font-size:15px;border:3px solid #111;background:#FF5FA2;padding:10px 14px;border-radius:12px;transform:rotate(3deg)">5 yaar</span></div>
+<div style="font-family:'Archivo Black',sans-serif;font-size:46px;line-height:.98;margin-top:20px;text-transform:uppercase">Goa<br>Gang</div>
+<div style="margin-top:16px;background:#fff;border:3px solid #111;border-radius:18px;box-shadow:6px 6px 0 #111;padding:14px 16px"><div style="font-weight:700;font-size:14px">TOTAL SPENT</div><div style="font-family:'Archivo Black',sans-serif;font-size:44px">{{ total }}</div></div>
+<div style="font-family:'Archivo Black',sans-serif;font-size:20px;margin-top:24px;text-transform:uppercase">Balances</div>
+<div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="5"><div style="background:{{ p.bgD }};border:3px solid #111;border-radius:16px;box-shadow:4px 4px 0 #111;min-height:58px;display:flex;align-items:center;padding:0 14px;gap:12px"><div style="flex:1;font-weight:700;font-size:19px">{{ p.name }}</div><div style="font-size:13px;font-weight:700;text-transform:uppercase">{{ p.verb }}</div><div style="font-family:'Archivo Black',sans-serif;font-size:19px">{{ p.abs }}</div></div></sc-for></div>
+<div style="font-family:'Archivo Black',sans-serif;font-size:20px;margin-top:24px;text-transform:uppercase">Expenses</div>
+<div style="background:#fff;border:3px solid #111;border-radius:18px;box-shadow:6px 6px 0 #111;margin-top:10px;padding:0 14px">
+<sc-for list="{{ expenses }}" as="e" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:12px;min-height:64px;border-bottom:2px solid #111"><div style="font-size:24px">{{ e.icon }}</div><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:17px">{{ e.title }}</div><div style="font-size:14px;font-weight:500">{{ e.payer }} · {{ e.day }}</div></div><div style="font-weight:700;font-size:18px">{{ e.amt }}</div></div></sc-for></div>
+<div style="margin-top:24px;background:#2D5BFF;color:#fff;border:3px solid #111;border-radius:18px;box-shadow:6px 6px 0 #111;height:70px;display:flex;align-items:center;justify-content:center;font-family:'Archivo Black',sans-serif;font-size:22px;text-transform:uppercase">＋ Add expense</div></div></div>
+
+</div>
+<p class="dv-next">Try next: "refine <a class="dv-oid" href="#1b">1b</a> with a settle-up screen" · "mix the stamps of <a class="dv-oid" href="#1c">1c</a> into <a class="dv-oid" href="#1a">1a</a>" · "send screenshots and I'll match them"</p>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    const f = n => '₹' + n.toLocaleString('en-IN');
+    const raw = [['Aarav',7430],['Priya',-2120],['Rohan',3150],['Meera',-4860],['Kabir',-3600]];
+    const people = raw.map(([name, b], idx) => {
+      const pos = b > 0;
+      return { name, i: name[0], w: Math.max(14, Math.abs(b) / 7430 * 100) + '%', av: ['#FF6B6B','#F7A234','#E8576B','#FF9F5A','#D9503F'][idx], abs: f(Math.abs(b)), sign: pos ? '+' : '−',
+        colE: pos ? '#1FA971' : '#E8453C', colF: pos ? '#6EE7A8' : '#FF8A7A',
+        barG: pos ? 'linear-gradient(90deg,#4FD69C,#1FA971)' : 'linear-gradient(90deg,#FF7A70,#F2554A)',
+        verb: pos ? 'gets back' : 'owes', stamp: pos ? 'Receives' : 'Pays',
+        bgA: pos ? '#DDF0C8' : '#FFD9C7', colA: pos ? '#2F6B12' : '#B03A12',
+        colB: pos ? '#5EE0A0' : '#FF8A7A', colC: pos ? '#1F4A3A' : '#B3261E',
+        bgD: pos ? '#6BF0B0' : '#FF8A7A' };
+    });
+    const expenses = [
+      ['🏡','Villa, 2 nights','Aarav','13 Nov',24000],['🍤','Beach shack dinner','Aarav','14 Nov',4200],
+      ['🛵','Scooter rentals','Rohan','14 Nov',3000],['🏄','Water sports','Meera','15 Nov',5600],
+      ['🛒','Groceries','Kabir','13 Nov',6000],['⛽','Fuel','Rohan','15 Nov',4000],['🚕','Airport cab','Priya','12 Nov',1850]
+    ].map(([icon,title,payer,day,a]) => ({ icon, title, payer, day, amt: f(a) }));
+    return { people, expenses, total: f(48650), perHead: f(9730) };
+  }
+}
+</script>
+</body>
+</html>

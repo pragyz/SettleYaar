@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Money maths checks</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; }
+    li { margin: 6px 0; list-style: none; }
+    .ok::before { content: "✅ "; } .bad::before { content: "❌ "; }
+  </style>
+</head>
+<body>
+  <h1>Money maths checks</h1>
+  <p id="summary"></p>
+  <ul id="list"></ul>
+  <script src="../js/calc.js"></script>
+  <script src="calc-tests.js"></script>
+  <script>
+    var results = runCalcTests();
+    var passed = results.filter(function (r) { return r.ok; }).length;
+    document.getElementById('summary').textContent = passed + ' of ' + results.length + ' checks passed.';
+    document.getElementById('list').innerHTML = results.map(function (r) {
+      return '<li class="' + (r.ok ? 'ok' : 'bad') + '">' + r.name + '</li>';
+    }).join('');
+  </script>
+</body>
+</html>

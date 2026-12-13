@@ -1,0 +1,11 @@
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Personal Claude settings
+.claude/
+
+# Computer clutter
+.DS_Store
