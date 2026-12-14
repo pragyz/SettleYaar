@@ -16,7 +16,7 @@ Which friend is "you" is never stored online. Each phone remembers it for itself
 ## Rules
 - The four tabs are locked. The app cannot read or write them directly.
 - The app can only make these requests, and each one must show the trip's code:
-  `create_trip`, `get_trip`, `add_friend`, `remove_friend`, `add_expense`, `delete_expense`, `delete_trip`
+  `create_trip`, `get_trip`, `add_friend`, `remove_friend`, `add_expense`, `update_expense`, `delete_expense`, `delete_trip`
   (plus `restore_trip`, which has no button in the app yet).
 - Pictures: `get_bill` (needs the trip code) shows a bill; `get_pay_qr` shows someone's pay QR only if they joined that trip while logged in. Friends' photos come with the trip. Anyone with a trip's link can see these.
 - Logged-in people can also use `get_profile`, `save_profile`, `set_avatar`, `set_pay_qr` for their own profile, and `my_trips`, `link_trip`, `unlink_trip`. These refuse anyone not logged in, and only ever show your own trips.

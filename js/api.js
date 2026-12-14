@@ -47,6 +47,10 @@ var Api = (function () {
     saveProfile: function (name) { return call('save_profile', { p_name: name || null }, true); },
     setAvatar: function (dataUrl) { return call('set_avatar', { p_avatar: dataUrl || null }, true); },
     setPayQr: function (dataUrl) { return call('set_pay_qr', { p_qr: dataUrl || null }, true); },
+    updateExpense: function (code, id, title, amount, paidBy, splitIds, note, bill, billAction) {
+      return call('update_expense', { p_code: code, p_expense_id: id, p_title: title, p_amount: amount, p_paid_by: paidBy,
+        p_split: splitIds, p_note: note || null, p_bill: bill || null, p_bill_action: billAction || 'keep' });
+    },
     deleteExpense: function (code, expenseId) { return call('delete_expense', { p_code: code, p_expense_id: expenseId }); },
     deleteTrip: function (code) { return call('delete_trip', { p_code: code }); },
     // Only when logged in: the trips kept on this account.

@@ -367,9 +367,10 @@
         '<p class="hint" style="margin-top:6px">Anyone with a trip\'s link can see and add to that trip, whether or not they log in. Share links only with friends you trust.</p></div>';
       if (Auth.isLoggedIn()) {
         // The name form only appears when you are logged in (it saves to your profile).
-        extra = '<form class="card roomy" data-form="my-name" style="margin-top:14px"><label for="you-name" style="margin-top:0">Your name</label>' +
-          '<input id="you-name" name="name" type="text" maxlength="20" autocomplete="off" value="' + esc((profileCache && profileCache.name) || Store.getMyName()) + '">' +
-          '<p class="error" data-error></p><button class="btn-primary big" type="submit" style="margin-top:0">Save</button></form>' +
+        var savedName = (profileCache && profileCache.name) || Store.getMyName();
+        extra = '<form class="card roomy" data-form="my-name" data-original="' + esc(savedName) + '" style="margin-top:14px"><label for="you-name" style="margin-top:0">Your name</label>' +
+          '<input id="you-name" name="name" type="text" maxlength="20" autocomplete="off" value="' + esc(savedName) + '">' +
+          '<p class="error" data-error></p><button class="btn-primary big" type="submit" style="margin-top:0" disabled>Update</button></form>' +
           account + privacy;
       } else {
         extra = account + privacy;
@@ -406,6 +407,7 @@
         '<button class="link-btn small" data-action="how-split" data-id="' + esc(e.id) + '">How was this split?</button>' +
         (e.hasBill ? ' <button class="link-btn small" data-action="view-bill" data-id="' + esc(e.id) + '">🧾 View bill</button>' : '') + '</div>' +
         '<div class="amt">' + rupees(e.amount) + '</div>' +
+        '<button class="icon-btn" data-action="edit-expense" data-id="' + esc(e.id) + '" aria-label="Edit ' + esc(e.title) + '">✎</button>' +
         '<button class="icon-btn" data-action="ask-delete-expense" data-id="' + esc(e.id) + '" aria-label="Delete ' + esc(e.title) + '">✕</button></div></div>';
     });
     return '<div class="tl">' + html + '</div>';
@@ -563,32 +565,37 @@
       '<button class="btn-plain" data-action="close-sheet" style="width:100%;margin-top:10px">Done</button>');
   }
 
-  function openExpense(trip) {
+  function openExpense(trip, existing) {
     if (trip.friends.length < 2) {
       openFriends(trip, 'Add at least 2 friends before adding an expense.');
       return;
     }
     var payerOpts = trip.friends.map(function (f) {
-      return '<option value="' + esc(f.id) + '"' + (isMe(trip, f) ? ' selected' : '') + '>' + label(trip, f) + '</option>';
+      var pick = existing ? existing.payerId === f.id : isMe(trip, f);
+      return '<option value="' + esc(f.id) + '"' + (pick ? ' selected' : '') + '>' + label(trip, f) + '</option>';
     }).join('');
     var chips = trip.friends.map(function (f) {
-      return '<label class="chip"><input type="checkbox" name="split" value="' + esc(f.id) + '" checked><span>' + label(trip, f) + '</span></label>';
+      var on = existing ? existing.splitIds.indexOf(f.id) !== -1 : true;
+      return '<label class="chip"><input type="checkbox" name="split" value="' + esc(f.id) + '"' + (on ? ' checked' : '') + '><span>' + label(trip, f) + '</span></label>';
     }).join('');
-    openSheet(sheetHead('Add expense') +
-      '<form data-form="add-expense" novalidate>' +
+    var editing = !!existing;
+    openSheet(sheetHead(editing ? 'Edit expense' : 'Add expense') +
+      '<form data-form="add-expense" novalidate' + (editing ? ' data-edit-id="' + esc(existing.id) + '"' : '') + '>' +
       '<label for="exp-title">What was it for?</label>' +
-      '<input id="exp-title" name="title" type="text" maxlength="40" autocomplete="off" placeholder="e.g. Beach shack dinner">' +
+      '<input id="exp-title" name="title" type="text" maxlength="40" autocomplete="off" placeholder="e.g. Beach shack dinner" value="' + (editing ? esc(existing.title) : '') + '">' +
       '<label for="exp-amount">Amount (whole rupees)</label>' +
-      '<div class="amount-wrap"><span>₹</span><input id="exp-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div>' +
+      '<div class="amount-wrap"><span>₹</span><input id="exp-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (editing ? existing.amount : '') + '"></div>' +
       '<label for="exp-payer">Who paid?</label><select id="exp-payer" name="payer">' + payerOpts + '</select>' +
-      '<label for="exp-bill">Bill picture (optional)</label>' +
+      '<label for="exp-bill">' + (editing && existing.hasBill ? 'Replace the bill picture (optional)' : 'Bill picture (optional)') + '</label>' +
       '<input id="exp-bill" name="bill" type="file" accept="image/png,image/jpeg" class="file-input">' +
-      '<p class="hint" style="margin-top:4px">PNG or JPG. We shrink it so it saves fast.</p>' +
+      '<p class="hint" style="margin-top:4px">PNG or JPG. We shrink it so it saves fast.' + (editing && existing.hasBill ? ' A bill is attached now; leave this empty to keep it.' : '') + '</p>' +
+      (editing && existing.hasBill ? '<label class="chip" style="margin-top:8px"><input type="checkbox" name="removeBill"><span>Remove the current bill</span></label>' : '') +
       '<label for="exp-note">Note (optional)</label>' +
-      '<input id="exp-note" name="note" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Cash, the cab driver had no change">' +
+      '<input id="exp-note" name="note" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Cash, the cab driver had no change" value="' + (editing ? esc(existing.note) : '') + '">' +
       '<fieldset><legend>Split equally between</legend><div class="chips">' + chips + '</div></fieldset>' +
       '<p class="preview" data-preview></p><p class="error" data-error></p>' +
-      '<button class="btn-primary big" type="submit">Save expense</button></form>');
+      '<button class="btn-primary big" type="submit">' + (editing ? 'Save changes' : 'Save expense') + '</button></form>');
+    if (editing) updatePreview(sheetEl.querySelector('[data-form=add-expense]'));
   }
 
   // An in-page "are you sure?" (not the browser's pop-up, which looks different on every phone).
@@ -709,7 +716,14 @@
   var profileCache = null;
   function loadProfile() {
     if (!Auth.isLoggedIn()) { profileCache = null; return; }
-    Api.getProfile().then(function (p) { profileCache = p; renderDyn(); }, function () { /* offline */ });
+    Api.getProfile().then(function (p) {
+      profileCache = p; renderDyn();
+      // If you have not typed anything yet, show the name saved on your account.
+      var f = document.querySelector('[data-form=my-name]');
+      if (f && p.name && f.elements.name.value === f.getAttribute('data-original')) {
+        f.elements.name.value = p.name; f.setAttribute('data-original', p.name);
+      }
+    }, function () { /* offline */ });
   }
   function profileCardHtml() {
     var p = profileCache;
@@ -872,6 +886,9 @@
         unlock();
         openFriends(trip, err.message);
       });
+    } else if (action === 'edit-expense' && trip) {
+      var exE = trip.expenses.filter(function (e) { return e.id === target.getAttribute('data-id'); })[0];
+      if (exE) openExpense(trip, exE);
     } else if (action === 'ask-delete-expense' && trip) {
       var ex = trip.expenses.filter(function (e) { return e.id === target.getAttribute('data-id'); })[0];
       if (ex) openConfirm('Delete the expense "' + ex.title + '" (' + rupees(ex.amount) + ')?', 'Delete expense', 'do-delete-expense', ex.id);
@@ -939,7 +956,12 @@
       if (!nm) { setError(form, 'Type your name.'); return; }
       Store.setMyName(nm); setError(form, '');
       if (Auth.isLoggedIn()) {
-        Api.saveProfile(nm).then(function () { if (profileCache) profileCache.name = nm; toast('Saved'); }, function (err) { setError(form, err.message); });
+        Api.saveProfile(nm).then(function () {
+          if (profileCache) profileCache.name = nm;
+          form.setAttribute('data-original', nm);
+          form.querySelector('button[type=submit]').disabled = true;
+          toast('Name updated');
+        }, function (err) { setError(form, err.message); });
       } else { toast('Saved'); }
       return;
     }
@@ -1005,11 +1027,18 @@
       setError(form, '');
       unlock = lock(form);
       var billFile = form.elements.bill && form.elements.bill.files && form.elements.bill.files[0];
+      var editId = form.getAttribute('data-edit-id');
       var billP = billFile ? Img.bill(billFile) : Promise.resolve(null);
       billP.then(function (bill) {
-        return Api.addExpense(code, title, amount, form.elements.payer.value, splitIds, form.elements.note.value.trim(), bill);
+        var note = form.elements.note.value.trim();
+        if (editId) {
+          var action = bill ? 'replace' : (form.elements.removeBill && form.elements.removeBill.checked ? 'remove' : 'keep');
+          return Api.updateExpense(code, editId, title, amount, form.elements.payer.value, splitIds, note, bill, action);
+        }
+        return Api.addExpense(code, title, amount, form.elements.payer.value, splitIds, note, bill);
       }).then(function () {
         closeSheet();
+        if (editId) toast('Expense updated');
         return loadTrip(code, true);
       }, function (err) {
         unlock();
@@ -1031,6 +1060,13 @@
       : 'About ' + rupees(base) + ' each (' + plural(extra, 'person') + ' pays ₹1 extra so it adds up)';
   }
   document.addEventListener('input', function (ev) {
+    var nameForm = ev.target.closest('[data-form=my-name]');
+    if (nameForm) {
+      var now = nameForm.elements.name.value.trim();
+      nameForm.querySelector('button[type=submit]').disabled = !now || now === nameForm.getAttribute('data-original');
+      setError(nameForm, '');
+      return;
+    }
     var form = ev.target.closest('[data-form=add-expense]');
     if (!form) return;
     if (ev.target.name === 'amount') {
