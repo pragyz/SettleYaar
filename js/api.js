@@ -38,9 +38,15 @@ var Api = (function () {
     getTrip: function (code) { return call('get_trip', { p_code: code }); },
     addFriend: function (code, name) { return call('add_friend', { p_code: code, p_name: name }); },
     removeFriend: function (code, friendId) { return call('remove_friend', { p_code: code, p_friend_id: friendId }); },
-    addExpense: function (code, title, amount, paidBy, splitIds, note) {
-      return call('add_expense', { p_code: code, p_title: title, p_amount: amount, p_paid_by: paidBy, p_split: splitIds, p_note: note || null });
+    addExpense: function (code, title, amount, paidBy, splitIds, note, bill) {
+      return call('add_expense', { p_code: code, p_title: title, p_amount: amount, p_paid_by: paidBy, p_split: splitIds, p_note: note || null, p_bill: bill || null });
     },
+    getBill: function (code, expenseId) { return call('get_bill', { p_code: code, p_expense_id: expenseId }); },
+    getPayQr: function (code, friendId) { return call('get_pay_qr', { p_code: code, p_friend_id: friendId }); },
+    getProfile: function () { return call('get_profile', {}, true); },
+    saveProfile: function (name) { return call('save_profile', { p_name: name || null }, true); },
+    setAvatar: function (dataUrl) { return call('set_avatar', { p_avatar: dataUrl || null }, true); },
+    setPayQr: function (dataUrl) { return call('set_pay_qr', { p_qr: dataUrl || null }, true); },
     deleteExpense: function (code, expenseId) { return call('delete_expense', { p_code: code, p_expense_id: expenseId }); },
     deleteTrip: function (code) { return call('delete_trip', { p_code: code }); },
     // Only when logged in: the trips kept on this account.

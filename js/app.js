@@ -37,6 +37,9 @@
   function getFriendMe(trip) { return friendById(trip, trip.meId); }
   function avatar(trip, friend, extra) {
     var i = trip.friends.indexOf(friend);
+    if (friend.avatar) {
+      return '<span class="av ' + (extra || '') + '" role="img" aria-label="' + esc(friend.name) + '" style="background:url(' + esc(friend.avatar) + ') center/cover"></span>';
+    }
     return '<span class="av ' + (extra || '') + '" style="background:' + COLORS[i % COLORS.length] + '">' +
       esc(friend.name.charAt(0).toUpperCase()) + '</span>';
   }
@@ -66,7 +69,7 @@
       color: raw.color || 'indigo', emoji: raw.emoji || '🏖️',
       friends: raw.friends,
       expenses: raw.expenses.map(function (e) {
-        return { id: e.id, title: e.title, amount: e.amount, payerId: e.paid_by, splitIds: e.split, date: e.created_at, note: e.note || '' };
+        return { id: e.id, title: e.title, amount: e.amount, payerId: e.paid_by, splitIds: e.split, date: e.created_at, note: e.note || '', hasBill: !!e.has_bill };
       })
     };
   }
@@ -266,7 +269,7 @@
     return h === '#/trips' ? 'trips' : h === '#/activity' ? 'activity' : h === '#/you' ? 'you' : h === '#/login' ? 'login' : 'home';
   }
   function dynHtml(page) {
-    return page === 'trips' ? dynTrips() : page === 'activity' ? dynActivity() : page === 'home' ? dynHome() : '';
+    return page === 'trips' ? dynTrips() : page === 'activity' ? dynActivity() : page === 'home' ? dynHome() : (page === 'you' && Auth.isLoggedIn()) ? profileCardHtml() : '';
   }
   function renderDyn() {
     var el = document.getElementById('page-dyn');
@@ -360,12 +363,17 @@
         : '<div class="card roomy" style="margin-top:14px"><p><b>Keep your trips on any phone</b></p>' +
           '<p class="hint" style="margin-top:4px">Log in with your email (no password) and your trips follow you to a new phone. Friends can still open trip links without logging in.</p>' +
           '<a class="btn-primary big" href="#/login" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:12px">Log in</a></div>';
-      extra = account +
-        '<form class="card roomy" data-form="my-name" style="margin-top:14px"><label for="you-name" style="margin-top:0">Your name on this phone</label>' +
-        '<input id="you-name" name="name" type="text" maxlength="20" autocomplete="off" value="' + esc(Store.getMyName()) + '">' +
-        '<p class="error" data-error></p><button class="btn-primary big" type="submit" style="margin-top:0">Save</button></form>' +
-        '<div class="card roomy" style="margin-top:14px"><p><b>Links are not private.</b></p>' +
+      var privacy = '<div class="card roomy" style="margin-top:14px"><p><b>Links are not private.</b></p>' +
         '<p class="hint" style="margin-top:6px">Anyone with a trip\'s link can see and add to that trip, whether or not they log in. Share links only with friends you trust.</p></div>';
+      if (Auth.isLoggedIn()) {
+        // The name form only appears when you are logged in (it saves to your profile).
+        extra = '<form class="card roomy" data-form="my-name" style="margin-top:14px"><label for="you-name" style="margin-top:0">Your name</label>' +
+          '<input id="you-name" name="name" type="text" maxlength="20" autocomplete="off" value="' + esc((profileCache && profileCache.name) || Store.getMyName()) + '">' +
+          '<p class="error" data-error></p><button class="btn-primary big" type="submit" style="margin-top:0">Save</button></form>' +
+          account + privacy;
+      } else {
+        extra = account + privacy;
+      }
     }
     return top + '<div id="page-dyn" class="page-dyn">' + dynHtml(page) + '</div>' + extra + navHtml(page);
   }
@@ -395,7 +403,8 @@
         '<div class="grow"><div class="title">' + esc(e.title) + '</div>' +
         '<div class="sub">' + (payer ? (isMe(trip, payer) ? 'You' : esc(payer.name)) : 'Someone') + ' paid · split ' + e.splitIds.length + '</div>' +
         (e.note ? '<div class="note">' + esc(e.note) + '</div>' : '') +
-        '<button class="link-btn small" data-action="how-split" data-id="' + esc(e.id) + '">How was this split?</button></div>' +
+        '<button class="link-btn small" data-action="how-split" data-id="' + esc(e.id) + '">How was this split?</button>' +
+        (e.hasBill ? ' <button class="link-btn small" data-action="view-bill" data-id="' + esc(e.id) + '">🧾 View bill</button>' : '') + '</div>' +
         '<div class="amt">' + rupees(e.amount) + '</div>' +
         '<button class="icon-btn" data-action="ask-delete-expense" data-id="' + esc(e.id) + '" aria-label="Delete ' + esc(e.title) + '">✕</button></div></div>';
     });
@@ -499,6 +508,7 @@
       state.code = null; state.trip = null; state.error = null;
       appEl.innerHTML = homeView();
       loadHomeCards();
+      if (currentPage() === 'you') loadProfile();
       return;
     }
     if (state.code !== code) {
@@ -571,6 +581,9 @@
       '<label for="exp-amount">Amount (whole rupees)</label>' +
       '<div class="amount-wrap"><span>₹</span><input id="exp-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div>' +
       '<label for="exp-payer">Who paid?</label><select id="exp-payer" name="payer">' + payerOpts + '</select>' +
+      '<label for="exp-bill">Bill picture (optional)</label>' +
+      '<input id="exp-bill" name="bill" type="file" accept="image/png,image/jpeg" class="file-input">' +
+      '<p class="hint" style="margin-top:4px">PNG or JPG. We shrink it so it saves fast.</p>' +
       '<label for="exp-note">Note (optional)</label>' +
       '<input id="exp-note" name="note" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Cash, the cab driver had no change">' +
       '<fieldset><legend>Split equally between</legend><div class="chips">' + chips + '</div></fieldset>' +
@@ -609,6 +622,9 @@
           var from = friendById(trip, p.from), to = friendById(trip, p.to);
           var nudge = isMe(trip, to)
             ? '<button class="btn-coral" data-action="open-nudge" data-from="' + esc(p.from) + '" data-amount="' + p.amount + '">Nudge</button>' : '';
+          if (isMe(trip, from) && to.has_qr) {
+            nudge = '<button class="btn-coral" data-action="open-pay" data-to="' + esc(p.to) + '" data-amount="' + p.amount + '">Pay</button>';
+          }
           return '<div class="pay-line">' + avatar(trip, from, 'sm') +
             '<div class="grow"><b>' + label(trip, from) + '</b> <span class="arrow">→</span> <b>' + label(trip, to) + '</b></div>' +
             '<div class="amt">' + rupees(p.amount) + '</div>' + nudge + '</div>';
@@ -662,6 +678,61 @@
       (extra ? '.<br>' + plural(extra, 'person') + ' pays ₹1 extra, so the shares add up to exactly ' + rupees(e.amount) + '.' : '.') + '</div>' +
       rows +
       '<button class="btn-plain" data-action="close-sheet" style="width:100%;margin-top:14px">Done</button>');
+  }
+
+  // A pay QR or a bill, fetched only when asked for (they are bigger than the rest of the trip).
+  function openPicture(title, intro, fetcher) {
+    openSheet(sheetHead(title) + '<p class="hint" style="margin-top:8px">' + intro + '</p>' +
+      '<div class="pic-box" data-pic><p class="empty">Loading…</p></div>' +
+      '<button class="btn-plain" data-action="close-sheet" style="width:100%;margin-top:14px">Done</button>');
+    fetcher().then(function (data) {
+      var box = sheetEl.querySelector('[data-pic]');
+      if (!box) return;
+      box.innerHTML = data ? '<img class="pic" alt="' + esc(title) + '" src="' + esc(data) + '">' : '<p class="empty">Nothing to show.</p>';
+    }, function (err) {
+      var box = sheetEl.querySelector('[data-pic]');
+      if (box) box.innerHTML = '<p class="error">' + esc(err.message) + '</p>';
+    });
+  }
+  function openBill(trip, expenseId) {
+    var e = trip.expenses.filter(function (x) { return x.id === expenseId; })[0];
+    openPicture('Bill' + (e ? ': ' + e.title : ''), 'Anyone with this trip\'s link can see this picture.', function () { return Api.getBill(trip.code, expenseId); });
+  }
+  function openPay(trip, toId, amount) {
+    var f = friendById(trip, toId);
+    if (!f) return;
+    openPicture('Pay ' + f.name + ' ' + rupees(amount), 'Scan this with any UPI app (GPay, PhonePe, Paytm), type ' + rupees(amount) + ', and pay.',
+      function () { return Api.getPayQr(trip.code, toId); });
+  }
+
+  // ---------- my profile (logged in only) ----------
+  var profileCache = null;
+  function loadProfile() {
+    if (!Auth.isLoggedIn()) { profileCache = null; return; }
+    Api.getProfile().then(function (p) { profileCache = p; renderDyn(); }, function () { /* offline */ });
+  }
+  function profileCardHtml() {
+    var p = profileCache;
+    if (!p) return '<div class="card roomy" style="margin-top:14px"><p class="empty">Loading your profile…</p></div>';
+    var name = p.name || Store.getMyName() || Auth.email();
+    var photo = p.avatar
+      ? '<span class="av big-av" role="img" aria-label="Your photo" style="background:url(' + esc(p.avatar) + ') center/cover"></span>'
+      : '<span class="av big-av" style="background:#4B4FA8">' + esc((name || '?').charAt(0).toUpperCase()) + '</span>';
+    return '<div class="card roomy" style="margin-top:14px"><div class="profile-top">' + photo +
+      '<div class="grow"><p><b>Your photo</b></p><p class="hint">Friends in your trips see it instead of your initial.</p></div></div>' +
+      '<label class="file-btn">' + (p.avatar ? 'Change photo' : 'Add photo') + '<input type="file" accept="image/png,image/jpeg" data-upload="avatar"></label>' +
+      (p.avatar ? '<button class="link-btn" data-action="remove-avatar">Remove photo</button>' : '') +
+      '<p class="error" data-error="avatar"></p></div>' +
+      '<div class="card roomy" style="margin-top:14px"><p><b>Your payment QR</b></p>' +
+      '<p class="hint" style="margin-top:4px">Upload the QR from your UPI app (GPay, PhonePe, Paytm). Friends who owe you see a <b>Pay</b> button with this QR. Anyone with a trip link you joined could see it, so only add one you are happy to share.</p>' +
+      (p.pay_qr ? '<img class="pic" alt="Your payment QR" src="' + esc(p.pay_qr) + '" style="margin-top:10px">' : '') +
+      '<label class="file-btn">' + (p.pay_qr ? 'Change QR' : 'Add QR') + '<input type="file" accept="image/png,image/jpeg" data-upload="qr"></label>' +
+      (p.pay_qr ? '<button class="link-btn" data-action="remove-qr">Remove QR</button>' : '') +
+      '<p class="error" data-error="qr"></p></div>';
+  }
+  function showUploadError(kind, msg) {
+    var el = document.querySelector('[data-error="' + kind + '"]');
+    if (el) el.textContent = msg;
   }
 
   // A friendly reminder message. We only open the phone's share menu; the person sends it themselves.
@@ -732,6 +803,14 @@
         var go = function () { var i = document.getElementById('trip-name'); if (i) i.focus(); };
         if (location.hash !== '#/trips') { location.hash = '#/trips'; setTimeout(go, 50); } else go();
       }
+    } else if (action === 'view-bill' && trip) {
+      openBill(trip, target.getAttribute('data-id'));
+    } else if (action === 'open-pay' && trip) {
+      openPay(trip, target.getAttribute('data-to'), parseInt(target.getAttribute('data-amount'), 10));
+    } else if (action === 'remove-avatar') {
+      Api.setAvatar(null).then(function () { if (profileCache) profileCache.avatar = null; renderDyn(); }, function (err) { showUploadError('avatar', err.message); });
+    } else if (action === 'remove-qr') {
+      Api.setPayQr(null).then(function () { if (profileCache) profileCache.pay_qr = null; renderDyn(); }, function (err) { showUploadError('qr', err.message); });
     } else if (action === 'share-whatsapp' && trip) {
       openWhatsApp('Join our trip "' + trip.name + '" on SettleYaar: ' + tripUrl(trip));
     } else if (action === 'nudge-whatsapp' && trip) {
@@ -852,13 +931,16 @@
         synced = {};
         toast('Logged in');
         return syncAccount();
-      }).then(function () { location.hash = '#/'; render(); }, function (err) { unlock(); setError(form, err.message); });
+      }).then(function () { toast('Logged in. Add a photo and your payment QR if you like.'); if (location.hash === '#/you') render(); else location.hash = '#/you'; }, function (err) { unlock(); setError(form, err.message); });
       return;
     }
     if (kind === 'my-name') {
       var nm = form.elements.name.value.trim();
       if (!nm) { setError(form, 'Type your name.'); return; }
-      Store.setMyName(nm); setError(form, ''); toast('Saved');
+      Store.setMyName(nm); setError(form, '');
+      if (Auth.isLoggedIn()) {
+        Api.saveProfile(nm).then(function () { if (profileCache) profileCache.name = nm; toast('Saved'); }, function (err) { setError(form, err.message); });
+      } else { toast('Saved'); }
       return;
     }
     if (kind === 'nudge' && trip) {
@@ -922,7 +1004,11 @@
       if (splitIds.length === 0) { setError(form, 'Pick at least one person to split between.'); return; }
       setError(form, '');
       unlock = lock(form);
-      Api.addExpense(code, title, amount, form.elements.payer.value, splitIds, form.elements.note.value.trim()).then(function () {
+      var billFile = form.elements.bill && form.elements.bill.files && form.elements.bill.files[0];
+      var billP = billFile ? Img.bill(billFile) : Promise.resolve(null);
+      billP.then(function (bill) {
+        return Api.addExpense(code, title, amount, form.elements.payer.value, splitIds, form.elements.note.value.trim(), bill);
+      }).then(function () {
         closeSheet();
         return loadTrip(code, true);
       }, function (err) {
@@ -955,6 +1041,19 @@
     updatePreview(form);
   });
   document.addEventListener('change', function (ev) {
+    var up = ev.target.getAttribute && ev.target.getAttribute('data-upload');
+    if (up) {
+      var file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      showUploadError(up, 'Saving…');
+      (up === 'avatar' ? Img.avatar(file) : Img.qr(file)).then(function (data) {
+        return (up === 'avatar' ? Api.setAvatar(data) : Api.setPayQr(data)).then(function () {
+          if (profileCache) { if (up === 'avatar') profileCache.avatar = data; else profileCache.pay_qr = data; }
+          renderDyn();
+        });
+      }).catch(function (err) { showUploadError(up, err.message); });
+      return;
+    }
     var nf = ev.target.closest('[data-form=nudge]');
     if (nf && hasTrip()) {
       nf.querySelector('[data-msg]').textContent = nudgeText(nf.querySelector('input[name=tone]:checked').value,

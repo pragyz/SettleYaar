@@ -337,3 +337,13 @@ a.link-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .status-chip.pos { color: #12805C; }
 
 .btn-wa { display: block; width: 100%; min-height: 52px; margin-top: 10px; border: 0; border-radius: 99px; background: #25D366; color: #06331A; font-weight: 700; font-size: 16px; }
+
+/* ---------- pictures: bills, profile, pay QR ---------- */
+.file-input { width: 100%; min-height: 52px; border: 2px dashed var(--line); border-radius: 18px; background: var(--card); padding: 12px 14px; font-size: 14px; color: var(--muted); }
+.file-input::file-selector-button { margin-right: 12px; border: 0; border-radius: 99px; padding: 8px 16px; background: var(--card2); color: var(--brand); font-weight: 700; cursor: pointer; }
+.file-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin: 12px 8px 0 0; padding: 0 20px; border-radius: 99px; background: var(--card2); color: var(--brand); font-weight: 700; font-size: 15px; cursor: pointer; position: relative; overflow: hidden; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.profile-top { display: flex; align-items: center; gap: 14px; }
+.big-av { width: 72px; height: 72px; font-size: 28px; }
+.pic-box { margin-top: 12px; text-align: center; }
+.pic { max-width: 100%; max-height: 60vh; border-radius: 18px; background: #fff; display: block; margin: 0 auto; }

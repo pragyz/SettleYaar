@@ -5,8 +5,9 @@ Project: `split-with-friends`, region Mumbai (`ap-south-1`). The app talks to it
 ## Tabs
 - **trips**: id, code (32 random characters, the secret part of the link), name, created_at, deleted_at, colour (one of 6 trip colours), emoji (the trip's picture)
 - **friends**: id, trip, name (no two the same name on one trip)
-- **expenses**: id, trip, title, amount (whole rupees, 1 to 1,00,00,000), paid_by, created_at, note (optional, up to 80 characters)
+- **expenses**: id, trip, title, amount (whole rupees, 1 to 1,00,00,000), paid_by, created_at, note (optional, up to 80 characters), bill (optional small JPEG picture; PNG and JPG uploads are shrunk and re-saved as JPEG; up to 40 per trip)
 - **expense_shares**: expense, friend (who an expense is split between)
+- **profiles** (only for people who log in): account, name, photo (tiny JPEG), pay QR (JPEG of their UPI QR)
 - **account_trips** (only for people who log in): account, trip, which friend is "you". Emails are kept by Supabase's login service, not in our tabs.
 
 Balances and "who pays whom" are never stored. The app works them out from the expenses.
@@ -17,7 +18,8 @@ Which friend is "you" is never stored online. Each phone remembers it for itself
 - The app can only make these requests, and each one must show the trip's code:
   `create_trip`, `get_trip`, `add_friend`, `remove_friend`, `add_expense`, `delete_expense`, `delete_trip`
   (plus `restore_trip`, which has no button in the app yet).
-- Logged-in people can also use `my_trips`, `link_trip`, `unlink_trip`. These refuse anyone not logged in, and only ever show your own trips.
+- Pictures: `get_bill` (needs the trip code) shows a bill; `get_pay_qr` shows someone's pay QR only if they joined that trip while logged in. Friends' photos come with the trip. Anyone with a trip's link can see these.
+- Logged-in people can also use `get_profile`, `save_profile`, `set_avatar`, `set_pay_qr` for their own profile, and `my_trips`, `link_trip`, `unlink_trip`. These refuse anyone not logged in, and only ever show your own trips.
 - Limits: 30 friends and 500 expenses per trip. Names up to 20 characters, trip names and titles up to 40.
 - "Delete trip" only hides the trip. A nightly job erases trips hidden for more than 30 days.
 - Deleting an expense is permanent. A friend who is part of an expense cannot be removed.
