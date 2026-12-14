@@ -3,16 +3,18 @@
 Name: **SettleYaar**. Tagline: **Money sorted. Friendship untouched.**
 Phone-first, one centred column (max 430px). Soft mint background, white cards, orange for actions, green for "money coming back". Based on the reference screen the user shared.
 
-## Colours
+## Colours (dark theme)
 | Use | Colour |
 |---|---|
-| Actions, active tab, + button | Orange `#EF5B3A` to `#F58A4F` |
-| Text | Navy `#0F1B3D`; soft text `#5F6C85` |
-| Page background | Mint `#EAF8F1` |
-| Chips and highlights | Light green `#D6F1E1` on dark green text |
-| Money you get back | Green `#1E8E5A` (with a + sign) |
-| Money you owe | Red `#D13F2B` (with a − sign) |
+| Page background | Deep navy `#0B1220` |
+| Cards and pop-ups | `#151E33` (slightly lighter: `#1D2842`) |
+| Actions, active tab, + button, trip headers | Orange `#EF5B3A` to `#F58A4F` |
+| Text | Near white `#EEF2FA`; soft text `#93A0BA` |
+| Chips and highlights | Dark green `#1C3A33` on mint text `#7CF0BC` |
+| Money you get back | Green `#3DDC97` (with a + sign) |
+| Money you owe | Coral red `#FF7A6B` (with a − sign) |
 
+There is no colour picker. Every trip uses the same orange header. A trip still gets its own picture (emoji).
 Money is never shown by colour alone: there is always a + or − sign and the words.
 
 ## Pages (bottom bar: Home, Groups, +, Activity, You)
@@ -21,9 +23,6 @@ Money is never shown by colour alone: there is always a + or − sign and the wo
 - **Activity:** latest expenses across all trips.
 - **You:** change your name; plain note that there is no login.
 - **Trip page:** header in the trip colour, settle-smart card, friends, balances (tap for "Why this amount?"), timeline with notes and "How was this split?". The + button adds an expense.
-
-## Trip colours (picked when creating a trip)
-Indigo, Coral, Lime, Marigold, Magenta, Peacock. Each is a soft gradient used on the trip's header and its home card. Text on Lime and Marigold is dark; on the others it is white.
 
 ## Screens
 - **Your trips (home):** a colourful card per trip with its picture, a status chip ("You're owed ₹640", "You owe ₹220", "All square", "No expenses yet", "All settled 🎉") and a stack of friends' initials. Settled trips move to a "Settled" list below. Under the cards: the "Start a new trip" form with name, your name, colour and picture.

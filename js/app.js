@@ -299,10 +299,6 @@
   }
 
   function newTripForm() {
-    var swatches = TRIP_COLORS.map(function (c, i) {
-      return '<label class="swatch tc-' + c + '"><input type="radio" name="color" value="' + c + '"' + (i === 0 ? ' checked' : '') +
-        ' aria-label="' + c + '"><span></span></label>';
-    }).join('');
     var emojis = TRIP_EMOJIS.map(function (e, i) {
       return '<label class="emoji-opt"><input type="radio" name="emoji" value="' + e + '" aria-label="Picture ' + (i + 1) + '"' + (i === 0 ? ' checked' : '') + '><span>' + e + '</span></label>';
     }).join('');
@@ -311,7 +307,6 @@
       '<input id="trip-name" name="name" type="text" maxlength="40" placeholder="Trip name, e.g. Goa Gang" autocomplete="off">' +
       '<label for="my-name">Your name</label>' +
       '<input id="my-name" name="me" type="text" maxlength="20" placeholder="e.g. Pragya" autocomplete="off" value="' + esc(Store.getMyName()) + '">' +
-      '<fieldset><legend>Pick a colour</legend><div class="pick">' + swatches + '</div></fieldset>' +
       '<fieldset><legend>Pick a picture</legend><div class="pick">' + emojis + '</div></fieldset>' +
       '<p class="error" data-error></p>' +
       '<button class="btn-primary big" type="submit" style="margin-top:0">Create trip</button></form>';
@@ -460,7 +455,8 @@
       '<div class="section-head"><h2>Friends</h2></div>' +
       '<div class="card"><div class="friends-row">' + friendPills +
       '<button class="pill add" data-action="open-friends">＋ ' + (n ? 'Add / remove' : 'Add friends') + '</button>' +
-      '<button class="pill add" data-action="share">🔗 Share link</button></div></div>' +
+      '<button class="pill add" data-action="share">🔗 Share link</button>' +
+      '<button class="pill add" data-action="share-whatsapp">💬 WhatsApp</button></div></div>' +
 
       '<div class="section-head"><h2>Balances</h2></div>' +
       '<div class="card">' + (n ? balanceRows : '<p class="empty">Add your friends to see who owes what.</p>') + '</div>' +
@@ -593,6 +589,10 @@
   }
 
   function hasTrip() { return !!state.trip; }
+  function openWhatsApp(text) {
+    // Opens WhatsApp (app on phones, WhatsApp Web on computers) with the message ready. The person picks who gets it.
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  }
   function tripUrl(trip) { return location.href.split('#')[0] + '#/t/' + trip.code; }
 
   function openSettle(trip) {
@@ -683,6 +683,7 @@
       '<label class="tone"><input type="radio" name="tone" value="fun"><span>Playful 😄</span></label>' +
       '<div class="msg-preview" data-msg>' + esc(first) + '</div>' +
       '<button class="btn-primary big" type="submit">Share message</button>' +
+      '<button class="btn-wa" type="button" data-action="nudge-whatsapp">Send on WhatsApp</button>' +
       '<label for="nudge-email">Or send by email</label>' +
       '<div class="inline"><input id="nudge-email" name="email" type="text" inputmode="email" autocomplete="off" placeholder="friend@example.com">' +
       '</div><div class="inline" style="margin-top:8px">' +
@@ -731,6 +732,12 @@
         var go = function () { var i = document.getElementById('trip-name'); if (i) i.focus(); };
         if (location.hash !== '#/trips') { location.hash = '#/trips'; setTimeout(go, 50); } else go();
       }
+    } else if (action === 'share-whatsapp' && trip) {
+      openWhatsApp('Join our trip "' + trip.name + '" on SettleYaar: ' + tripUrl(trip));
+    } else if (action === 'nudge-whatsapp' && trip) {
+      var wform = target.closest('form');
+      openWhatsApp(nudgeText(wform.querySelector('input[name=tone]:checked').value, wform.getAttribute('data-name'),
+        parseInt(wform.getAttribute('data-amount'), 10), trip.name, tripUrl(trip)));
     } else if (action === 'nudge-email' && trip) {
       var nform = target.closest('form');
       var email = nform.elements.email.value.trim();
@@ -874,7 +881,7 @@
       if (!myName) { setError(form, 'Type your name so your friends know who you are.'); return; }
       setError(form, '');
       unlock = lock(form);
-      var color = form.querySelector('input[name=color]:checked').value;
+      var color = 'indigo'; // one look for every trip
       var emoji = form.querySelector('input[name=emoji]:checked').value;
       Api.createTrip(name, myName, color, emoji).then(function (res) {
         Store.setMyName(myName);
