@@ -11,8 +11,9 @@ var Calc = (function () {
     return result;
   }
 
-  // balance = what the person paid minus their share. Positive: gets money back.
-  function balances(trip) {
+  // balance = what the person paid minus their share, plus payments sent, minus payments received.
+  // Positive: gets money back. Payments count once confirmed; withWaiting also counts the waiting ones.
+  function balances(trip, withWaiting) {
     var b = {};
     trip.friends.forEach(function (f) { b[f.id] = 0; });
     trip.expenses.forEach(function (e) {
@@ -22,8 +23,17 @@ var Calc = (function () {
       var s = shares(e.amount, ids);
       ids.forEach(function (id) { b[id] -= s[id]; });
     });
+    (trip.payments || []).forEach(function (p) {
+      if (!p.confirmed && !withWaiting) return;
+      if (!(p.fromId in b) || !(p.toId in b)) return;
+      b[p.fromId] += p.amount;
+      b[p.toId] -= p.amount;
+    });
     return b;
   }
+
+  // Who still has to pay whom. Waiting payments are left out, so nobody is asked to pay twice.
+  function toPay(trip) { return settle(balances(trip, true)); }
 
   // Fewest payments: repeatedly match the person owed most with the person who owes most.
   function settle(b) {
@@ -47,7 +57,7 @@ var Calc = (function () {
     return out;
   }
 
-  // "Why this amount?": every expense that touches one person, with what they paid,
+  // "Why this amount?": every expense (and confirmed payment) that touches one person, with what they paid,
   // what their share was, and the difference. The differences add up to their balance.
   function breakdown(trip, friendId) {
     var known = {};
@@ -61,6 +71,11 @@ var Calc = (function () {
       if (!paid && !share) return;
       out.push({ id: e.id, title: e.title, amount: e.amount, paid: paid, share: share, net: paid - share });
     });
+    (trip.payments || []).forEach(function (p) {
+      if (!p.confirmed || !known[p.fromId] || !known[p.toId]) return;
+      if (p.fromId === friendId) out.push({ id: p.id, sentTo: p.toId, net: p.amount });
+      if (p.toId === friendId) out.push({ id: p.id, gotFrom: p.fromId, net: -p.amount });
+    });
     return out;
   }
 
@@ -68,5 +83,5 @@ var Calc = (function () {
     return trip.expenses.reduce(function (sum, e) { return sum + e.amount; }, 0);
   }
 
-  return { shares: shares, balances: balances, settle: settle, breakdown: breakdown, total: total };
+  return { shares: shares, balances: balances, settle: settle, toPay: toPay, breakdown: breakdown, total: total };
 })();

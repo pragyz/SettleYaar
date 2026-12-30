@@ -2,6 +2,8 @@
 
 A phone-friendly web app for splitting trip costs among friends. No login. Live at https://pragyz.github.io/SettleYaar/
 
+(The app was renamed from SettleYaar to SettleKaro on 2026-12-30. The old web address keeps the old name.)
+
 ## 1. AI tools used
 
 | Tool | What I used it for |

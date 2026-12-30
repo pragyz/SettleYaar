@@ -35,7 +35,23 @@ var Api = (function () {
     createTrip: function (name, myName, color, emoji) {
       return call('create_trip', { p_name: name, p_my_name: myName, p_color: color, p_emoji: emoji });
     },
-    getTrip: function (code) { return call('get_trip', { p_code: code }); },
+    // The trip plus its payments. If the payments tab isn't set up yet (db/001_payments.sql), the app works
+    // without it. Any other failure is a real one: balances without payments would be wrong, so we don't show them.
+    getTrip: function (code) {
+      var paymentsP = call('get_payments', { p_code: code }).catch(function (err) {
+        if (err.status === 404) return null;
+        throw err;
+      });
+      return Promise.all([call('get_trip', { p_code: code }), paymentsP]).then(function (r) {
+        if (r[0]) { r[0].payments = r[1] || []; r[0].payments_on = r[1] !== null; }
+        return r[0];
+      });
+    },
+    addPayment: function (code, fromId, toId, amount, confirmed) {
+      return call('add_payment', { p_code: code, p_from: String(fromId), p_to: String(toId), p_amount: amount, p_confirmed: !!confirmed });
+    },
+    confirmPayment: function (code, id) { return call('confirm_payment', { p_code: code, p_payment_id: id }); },
+    deletePayment: function (code, id) { return call('delete_payment', { p_code: code, p_payment_id: id }); },
     addFriend: function (code, name) { return call('add_friend', { p_code: code, p_name: name }); },
     removeFriend: function (code, friendId) { return call('remove_friend', { p_code: code, p_friend_id: friendId }); },
     addExpense: function (code, title, amount, paidBy, splitIds, note, bill) {

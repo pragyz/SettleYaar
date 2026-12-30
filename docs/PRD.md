@@ -57,7 +57,7 @@ Friend groups of 3 to 8 people on a trip in India, all on phones, who want a qui
 | Data saved in this browser | ✔ | |
 | Shared link works on every phone (online) | ✔ (after v1) | |
 | Edit or delete an expense | | ✔ |
-| Mark a payment as settled | | ✔ |
+| Mark a payment as paid, receiver confirms | ✔ (added Dec 2026) | |
 | Unequal splits | | ✔ |
 | Expense categories | | ✔ |
 | Share a summary as text | | ✔ |
