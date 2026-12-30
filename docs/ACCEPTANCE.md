@@ -40,3 +40,7 @@ When I delete a trip and confirm, I should see it gone from the trips list, and 
 ## 9. Payments
 When Ravi taps "I've paid" for ₹600 to Asha, I should see it under "Waiting to be confirmed", and his balance stays the same.
 When Asha taps "Yes, I got it", Ravi should become "all square". If she removes the payment, the ₹600 is owed again.
+
+## 10. Groups are easy to start and remove
+From Home, Groups or the + button, I should be able to start a new group.
+Inside a group, tapping the three dots should show Delete group. It asks me to confirm, and then the group is gone from my list.
