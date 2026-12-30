@@ -257,7 +257,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 }
 
 
-/* ---------- SettleYaar look ---------- */
+/* ---------- SettleKaro look ---------- */
 body { background: #060A14; }
 .app { background: linear-gradient(180deg, #101A30 0%, #0B1220 40%, #0B1220 100%); }
 .fab { display: none; }
@@ -349,3 +349,9 @@ a.link-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .pic { max-width: 100%; max-height: 60vh; border-radius: 18px; background: #fff; display: block; margin: 0 auto; }
 
 .btn-primary:disabled { background: var(--card2); color: var(--muted); box-shadow: none; opacity: 1; cursor: not-allowed; }
+
+/* ---------- Payments ---------- */
+.pay-line { flex-wrap: wrap; }
+.pay-btns { width: 100%; display: flex; gap: 8px; }
+.pay-btns button { flex: 1; min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 600; }
+.sheet-sub { font-size: 15px; font-weight: 700; margin-top: 16px; }

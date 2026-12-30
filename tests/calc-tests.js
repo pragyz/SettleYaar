@@ -95,5 +95,21 @@ function runCalcTests() {
   var some = trip([A, B, C], [{ id: 'e1', title: 'Cab', amount: 300, payerId: C, splitIds: [B, C] }]);
   check('breakdown: someone not in an expense has no line for it', Calc.breakdown(some, A).length === 0);
 
+  // Payments
+  var pt = trip([A, B, C], [{ id: 'e1', title: 'Hotel', amount: 3000, payerId: A, splitIds: [A, B, C] }]);
+  pt.payments = [{ id: 'p1', fromId: B, toId: A, amount: 1000, confirmed: false }];
+  check('waiting payment: balances do not change yet', Calc.balances(pt).B === -1000 && Calc.balances(pt).A === 2000);
+  check('waiting payment: B is not asked to pay again', Calc.toPay(pt).length === 1 && Calc.toPay(pt)[0].from === C);
+  pt.payments[0].confirmed = true;
+  check('confirmed payment: B is square, A is still owed 1000', Calc.balances(pt).B === 0 && Calc.balances(pt).A === 1000);
+  check('confirmed payment: balances still add up to zero', sum(Calc.balances(pt)) === 0);
+  pt.payments.push({ id: 'p2', fromId: C, toId: A, amount: 400, confirmed: true });
+  check('part payment: C still owes 600', Calc.toPay(pt).length === 1 && Calc.toPay(pt)[0].amount === 600);
+  check('breakdown with payments still adds up to each balance', [A, B, C].every(function (id) {
+    return Calc.breakdown(pt, id).reduce(function (s, x) { return s + x.net; }, 0) === Calc.balances(pt)[id];
+  }));
+  pt.payments[1].amount = 1500;
+  check('paid too much: A now owes C 500', Calc.toPay(pt).length === 1 && Calc.toPay(pt)[0].from === A && Calc.toPay(pt)[0].to === C && Calc.toPay(pt)[0].amount === 500);
+
   return results;
 }

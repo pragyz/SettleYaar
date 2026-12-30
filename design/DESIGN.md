@@ -1,6 +1,6 @@
-# Design: SettleYaar (mint and orange)
+# Design: SettleKaro (mint and orange)
 
-Name: **SettleYaar**. Tagline: **Money sorted. Friendship untouched.**
+Name: **SettleKaro**. Tagline: **Money sorted. Friendship untouched.**
 Phone-first, one centred column (max 430px). Soft mint background, white cards, orange for actions, green for "money coming back". Based on the reference screen the user shared.
 
 ## Colours (dark theme)

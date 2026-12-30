@@ -1,4 +1,4 @@
-# SettleYaar
+# SettleKaro
 
 A phone-friendly web app for splitting costs on a group trip. Create a trip, add friends, add expenses, and see who pays whom to settle up. No login.
 
@@ -11,6 +11,7 @@ Double-click `index.html`. It opens in your browser. Nothing to install.
 - `index.html`: the app page
 - `css/`: styles
 - `js/`: the app's logic
+- `db/`: database steps to run once in Supabase
 - `docs/`: product documents, including `PRD.md`
 - `design/`: the design
 - `tests/`: test results
