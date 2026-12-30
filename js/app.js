@@ -3,8 +3,6 @@
 (function () {
   'use strict';
 
-  var COLORS = ['#4B4FA8', '#FF6B5B', '#12A37A', '#F5A623', '#D6407F', '#0B8A9A', '#7A4BD1', '#E0735F'];
-  var TRIP_COLORS = ['indigo', 'coral', 'lime', 'marigold', 'magenta', 'peacock'];
   var TRIP_EMOJIS = ['🏖️', '🏔️', '🏕️', '🚗', '✈️', '🎉', '🍽️', '🏡'];
   var confettiDone = {};   // trips we already celebrated in this visit
   var wasOpen = {};        // trips we saw with money still owed
@@ -14,6 +12,8 @@
 
   // What we are showing right now
   var state = { code: null, trip: null, error: null };
+  var filters = { people: 'all', activity: 'all' };   // which tab is picked on Home and Activity
+  var pending = null;                                 // something to open once a trip has loaded
 
   var appEl = document.getElementById('app');
   var sheetEl = document.getElementById('sheet-root');
@@ -35,30 +35,65 @@
   function isMe(trip, friend) { return !!friend && trip.meId === friend.id; }
   function label(trip, friend) { return esc(friend.name) + (isMe(trip, friend) ? ' (you)' : ''); }
   function getFriendMe(trip) { return friendById(trip, trip.meId); }
+  function initials(name) {
+    var w = String(name).trim().split(/\s+/);
+    return ((w[0] || '?').charAt(0) + (w.length > 1 ? w[1].charAt(0) : '')).toUpperCase();
+  }
   function avatar(trip, friend, extra) {
-    var i = trip.friends.indexOf(friend);
     if (friend.avatar) {
       return '<span class="av ' + (extra || '') + '" role="img" aria-label="' + esc(friend.name) + '" style="background:url(' + esc(friend.avatar) + ') center/cover"></span>';
     }
-    return '<span class="av ' + (extra || '') + '" style="background:' + COLORS[i % COLORS.length] + '">' +
-      esc(friend.name.charAt(0).toUpperCase()) + '</span>';
+    return '<span class="av ' + (extra || '') + '" aria-hidden="true">' + esc(initials(friend.name)) + '</span>';
+  }
+
+  // Simple line icons, drawn here so there is nothing to download.
+  var ICONS = {
+    back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    go: '<path d="M9 6l6 6-6 6"/>',
+    share: '<path d="M12 15V4M8 7l4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>',
+    wallet: '<path d="M4 7h15a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 7l11-3v3M16 13h.01"/>',
+    people: '<circle cx="9" cy="8" r="3"/><path d="M3 19c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500M16 5.300a3 3 0 0 1 0 5.400M18 14.200c1.900.8 3 2.500 3 4.800"/>',
+    receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
+    check: '<circle cx="12" cy="12" r="8"/><path d="M8.500 12.200l2.400 2.400 4.600-4.800"/>',
+    clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>',
+    home: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM10 20v-6h4v6"/>',
+    food: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2.500 1.500-3.500 4-3.500 8H17"/>',
+    car: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M6 16v2.500M18 16v2.500M7.500 14h.01M16.500 14h.01"/>',
+    fuel: '<path d="M5 21V4h9v17M3.500 21h12M5 10h9M14 12h2.500v5a1.500 1.500 0 0 0 3 0V9l-3-3"/>',
+    cart: '<path d="M3 4h2l2.500 11h10L20 7H6"/><circle cx="9" cy="19" r="1.300"/><circle cx="16" cy="19" r="1.300"/>',
+    ticket: '<path d="M4 7h16v3.500a1.500 1.500 0 0 0 0 3V17H4v-3.500a1.500 1.500 0 0 0 0-3zM14 7v10"/>'
+  };
+  function ic(name) {
+    return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>';
   }
   function iconFor(title) {
     var t = title.toLowerCase();
     var map = [
-      [/villa|hotel|stay|room|resort|hostel|airbnb|rent/, '🏡'],
-      [/dinner|lunch|breakfast|food|meal|cafe|restaurant|shack|snack|biryani|pizza|drink|beer/, '🍽️'],
-      [/cab|taxi|uber|ola|auto|bus|train|flight|ticket|metro/, '🚕'],
-      [/scooter|bike|car/, '🛵'],
-      [/fuel|petrol|diesel|toll/, '⛽'],
-      [/grocer|shop|market|supermarket/, '🛒'],
-      [/water|sport|surf|trek|park|entry|show|museum/, '🎟️']
+      [/villa|hotel|stay|room|resort|hostel|airbnb|rent/, 'home'],
+      [/dinner|lunch|breakfast|food|meal|cafe|restaurant|shack|snack|biryani|pizza|drink|beer/, 'food'],
+      [/cab|taxi|uber|ola|auto|bus|train|flight|ticket|metro|scooter|bike|car/, 'car'],
+      [/fuel|petrol|diesel|toll/, 'fuel'],
+      [/grocer|shop|market|supermarket/, 'cart'],
+      [/water|sport|surf|trek|park|entry|show|museum/, 'ticket']
     ];
-    for (var i = 0; i < map.length; i++) if (map[i][0].test(t)) return map[i][1];
-    return '🧾';
+    for (var i = 0; i < map.length; i++) if (map[i][0].test(t)) return ic(map[i][1]);
+    return ic('receipt');
   }
-  function niceDate(iso) {
-    return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  // Money with its sign and colour: + you get back, − you owe.
+  function signed(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + rupees(Math.abs(n)); }
+  function tone(n) { return n > 0 ? 'pos' : n < 0 ? 'neg' : 'zero'; }
+  function chipFor(n) {
+    return n > 0 ? '<span class="tag pos">Owed to you</span>' : n < 0 ? '<span class="tag neg">You owe</span>' : '<span class="tag">All square</span>';
+  }
+  function tabs(which, options) {
+    return '<div class="tabs" role="group">' + options.map(function (o) {
+      var on = filters[which] === o[0];
+      return '<button class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" data-action="filter" data-which="' + which + '" data-value="' + o[0] + '">' + o[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function sectionHead(title, note) {
+    return '<div class="section-head"><h2>' + title + '</h2>' + (note ? '<span class="cap">' + note + '</span>' : '') + '</div>';
   }
   function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
 
@@ -158,114 +193,154 @@
     return { text: 'You\'re all square', cls: '', settled: false };
   }
 
-  function avatarStack(trip) {
-    var shown = trip.friends.slice(0, 4).map(function (f) { return avatar(trip, f); }).join('');
-    var more = trip.friends.length - 4;
-    return '<div class="avatars">' + shown + (more > 0 ? '<span class="av more">+' + more + '</span>' : '') + '</div>';
-  }
-
-  function groupCard(code, stub) {
-    var trip = homeCache[code];
-    var color = trip ? trip.color : (stub.color || 'indigo');
-    var emoji = trip ? trip.emoji : (stub.emoji || '🏖️');
-    var name = trip ? trip.name : (stub.name || 'Trip');
-    var st = trip ? statusOf(trip) : { text: 'Loading…', cls: '', settled: false };
-    return '<a class="group-card tc-' + esc(color) + (st.settled ? ' settled' : '') + '" href="#/t/' + esc(code) + '">' +
-      '<div class="top"><span class="emoji">' + esc(emoji) + '</span><span class="name">' + esc(name) + '</span></div>' +
-      '<div class="bottom"><span class="status-chip ' + st.cls + '">' + esc(st.text) + '</span>' +
-      (trip ? avatarStack(trip) : '') + '</div></a>';
-  }
-
-  // Only the "dynamic" part of a page is redrawn when trip details arrive,
-  // so a half-typed form is never wiped.
   function loadedTrips() {
     return Store.myTrips().map(function (t) { return homeCache[t.code]; }).filter(Boolean);
   }
-  function miniPay(trip, p) {
-    var from = friendById(trip, p.from), to = friendById(trip, p.to);
-    return '<div class="mini-pay">' + avatar(trip, from, 'sm') +
-      '<span class="who">' + esc(from.name) + ' pays <b>' + esc(to.name) + '</b></span>' +
-      '<span class="arrow">→</span><span class="amt-pill">' + rupees(p.amount) + '</span></div>';
+  function myBalance(trip) {
+    var b = Calc.balances(trip);
+    return trip.meId in b ? b[trip.meId] : null;
   }
-  function allExpenses() {
-    var out = [];
-    loadedTrips().forEach(function (trip) {
-      trip.expenses.forEach(function (e) { out.push({ trip: trip, e: e }); });
+  // Across every trip: what I'm owed, what I owe, and the difference.
+  function totals(trips) {
+    var t = { owed: 0, owe: 0, net: 0 };
+    trips.forEach(function (trip) {
+      var b = myBalance(trip) || 0;
+      if (b > 0) t.owed += b; else t.owe -= b;
+      t.net += b;
     });
-    out.sort(function (a, b) { return new Date(b.e.date) - new Date(a.e.date); });
-    return out;
+    return t;
   }
-  function activityRows(items) {
-    return '<div class="card act">' + items.map(function (it) {
-      var payer = friendById(it.trip, it.e.payerId);
-      return '<a class="act-row" href="#/t/' + esc(it.trip.code) + '"><div class="icon">' + iconFor(it.e.title) + '</div>' +
-        '<div class="grow"><div class="title">' + esc(it.e.title) + '</div>' +
-        '<div class="sub">Paid by ' + (payer ? (isMe(it.trip, payer) ? 'you' : esc(payer.name)) : 'someone') + ' • ' + esc(it.trip.name) + '</div></div>' +
-        '<div class="amt">' + rupees(it.e.amount) + '</div><span class="go">›</span></a>';
-    }).join('') + '</div>';
+
+  // One row per trip on the Groups page.
+  function groupRow(stub) {
+    var trip = homeCache[stub.code];
+    var b = trip ? myBalance(trip) : null;
+    var st = trip ? statusOf(trip) : null;
+    var right = !trip ? '' : st.settled ? '<span class="cap">Settled</span>'
+      : b ? '<span class="amt ' + tone(b) + '">' + signed(b) + '</span>' : '<span class="cap">' + (trip.expenses.length ? (b === null ? 'Who are you?' : 'All square') : 'New') + '</span>';
+    return '<a class="card list-row solo" href="#/t/' + esc(stub.code) + '"><span class="icon">' + esc(trip ? trip.emoji : (stub.emoji || '🏖️')) + '</span>' +
+      '<span class="grow"><span class="title">' + esc(trip ? trip.name : (stub.name || 'Trip')) + '</span>' +
+      '<span class="sub">' + (trip ? plural(trip.friends.length, 'member') + ' · ' + rupees(Calc.total(trip)) + ' spent' : 'Loading…') + '</span></span>' +
+      right + '<span class="go">' + ic('go') + '</span></a>';
+  }
+
+  // Everyone I still have to pay, or who still has to pay me, trip by trip.
+  function peopleRows(trips) {
+    var out = [];
+    trips.forEach(function (trip) {
+      Calc.toPay(trip).forEach(function (p) {
+        if (p.from !== trip.meId && p.to !== trip.meId) return;
+        var mine = p.to === trip.meId;
+        out.push({ trip: trip, friend: friendById(trip, mine ? p.from : p.to), amount: mine ? p.amount : -p.amount });
+      });
+    });
+    return out.sort(function (a, b) { return Math.abs(b.amount) - Math.abs(a.amount); });
   }
 
   function dynHome() {
     var list = Store.myTrips();
     if (!list.length) {
-      return '<div class="card roomy empty-home"><p><b>No trips yet.</b></p><p class="hint">Start one, or open a link a friend sent you.</p>' +
-        '<a class="btn-primary big" href="#/trips" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Start your first trip</a></div>';
+      return '<div class="card roomy welcome"><h1>Settle up, stay close.</h1><p class="hint">Money sorted. Friendship untouched. Start a trip, or open a link a friend sent you.</p>' +
+        '<a class="btn-primary big" href="#/trips">Start your first trip</a></div>';
     }
     var trips = loadedTrips();
     if (!trips.length) return '<p class="empty">Loading your trips…</p>';
+    var t = totals(trips);
+    var active = trips.filter(function (x) { return !statusOf(x).settled; });
+    var html = '<div class="card balance"><div class="line"><span class="cap">Net balance</span>' + chipFor(t.net) + '</div>' +
+      '<div class="money">' + signed(t.net) + '</div><p class="sub">Across ' + plural(trips.length, 'trip') + '</p>' +
+      '<div class="halves"><div><span class="cap">You are owed</span><b class="pos">' + rupees(t.owed) + '</b></div>' +
+      '<div><span class="cap">You owe</span><b class="neg">' + rupees(t.owe) + '</b></div></div>' +
+      '<div class="two"><button class="btn-primary" data-action="home-split">' + ic('plus') + 'Split expense</button>' +
+      '<button class="btn-plain" data-action="home-settle">Settle up</button></div></div>';
 
-    // Net across all trips, for the person on this phone
-    var net = 0, known = 0, best = null;
-    trips.forEach(function (t) {
-      var bal = Calc.balances(t);
-      if (t.meId in bal) {
-        known++; net += bal[t.meId];
-        if (bal[t.meId] !== 0 && (!best || Math.abs(bal[t.meId]) > Math.abs(best.v))) best = { code: t.code, v: bal[t.meId] };
-      }
-    });
-    var label = net > 0 ? 'You\'re owed' : net < 0 ? 'You owe' : 'You\'re all square';
-    var summary = '<div class="summary"><div><div class="s-label">' + label + '</div>' +
-      (net !== 0 ? '<div class="s-big">' + rupees(Math.abs(net)) + '</div>' : '<div class="s-big">₹0</div>') + '</div>' +
-      (best ? '<a class="btn-primary" href="#/t/' + esc(best.code) + '">Settle up →</a>' : '') + '</div>';
+    var tiles = (active.length ? active : trips).slice(0, 4);
+    html += '<div class="section-head"><h2>' + (active.length ? 'Active groups' : 'Your groups') + '</h2><a class="cap link" href="#/trips">View all</a></div>' +
+      '<div class="tiles">' + tiles.map(function (trip) {
+        var b = myBalance(trip);
+        return '<a class="card tile" href="#/t/' + esc(trip.code) + '"><span class="line"><span class="emoji">' + esc(trip.emoji) + '</span><span class="cap">' + trip.friends.length + ' ppl</span></span>' +
+          '<span class="title">' + esc(trip.name) + '</span><span class="amt ' + (b ? tone(b) : 'zero') + '">' + (b ? signed(b) : esc(statusOf(trip).text)) + '</span></a>';
+      }).join('') + '</div>';
 
-    var open = trips.filter(function (t) { return !statusOf(t).settled && t.expenses.length; })[0];
-    var featured;
-    if (open) {
-      var pays = Calc.toPay(open);
-      featured = '<a class="feature tc-' + esc(open.color) + '" href="#/t/' + esc(open.code) + '">' +
-        '<div class="f-top"><span class="f-name">' + esc(open.name) + ' ' + esc(open.emoji) + '</span></div>' + avatarStack(open) +
-        '<div class="chip-mint">≡ ' + (pays.length ? plural(pays.length, 'payment') + ' to square up' : 'Waiting for payments to be confirmed') + '</div>' +
-        '<div class="mini-list">' + pays.slice(0, 3).map(function (p) { return miniPay(open, p); }).join('') + '</div></a>';
-    } else {
-      featured = '<div class="stack" style="padding:12px 0 0">' + groupCard(trips[0].code, trips[0]) + '</div>';
-    }
-
-    var items = allExpenses().slice(0, 4);
-    var recent = '<div class="section-head" style="padding-left:0;padding-right:0"><h2>Recent activity</h2>' +
-      (items.length ? '<a class="link-btn" href="#/activity">See all →</a>' : '') + '</div>' +
-      (items.length ? activityRows(items) : '<div class="card"><p class="empty">No expenses yet.</p></div>');
-    return summary + featured + recent;
+    var people = peopleRows(trips);
+    var shown = people.filter(function (p) { return filters.people === 'all' || (filters.people === 'owed') === (p.amount > 0); });
+    html += sectionHead('People', people.length ? people.length + ' open' : '') +
+      tabs('people', [['all', 'All'], ['owed', 'Owed to you'], ['owe', 'You owe']]) +
+      '<div class="card list">' + (shown.length ? shown.map(function (p) {
+        return '<a class="list-row" href="#/t/' + esc(p.trip.code) + '">' + avatar(p.trip, p.friend) +
+          '<span class="grow"><span class="title">' + esc(p.friend.name) + '</span><span class="sub">' + esc(p.trip.name) + ' · ' + (p.amount > 0 ? 'Owes you' : 'You owe') + '</span></span>' +
+          '<span class="amt ' + tone(p.amount) + '">' + signed(p.amount) + '</span></a>';
+      }).join('') : '<p class="empty">Nobody here. All square.</p>') + '</div>';
+    return html;
   }
 
   function dynTrips() {
     var list = Store.myTrips();
-    if (!list.length) return '<p class="empty">No trips on this phone yet.<br>Start one below, or open a link a friend sent you.</p>';
     var active = [], done = [];
     list.forEach(function (t) {
       var trip = homeCache[t.code];
       (trip && statusOf(trip).settled ? done : active).push(t);
     });
-    var html = '';
-    if (active.length) html += '<div class="stack">' + active.map(function (t) { return groupCard(t.code, t); }).join('') + '</div>';
-    if (done.length) html += '<h2 class="list-title">Settled</h2><div class="stack">' + done.map(function (t) { return groupCard(t.code, t); }).join('') + '</div>';
+    var net = totals(loadedTrips()).net;
+    var html = '<div class="card balance side"><div><span class="cap">Group balances</span><div class="money ' + (net < 0 ? 'neg' : '') + '">' + signed(net) + '</div>' +
+      '<p class="sub">' + active.length + ' active · ' + done.length + ' settled</p></div>' +
+      '<button class="btn-primary" data-action="new-group">' + ic('plus') + 'New group</button></div>';
+    if (!list.length) html += '<p class="empty">No trips on this phone yet. Start one below, or open a link a friend sent you.</p>';
+    if (active.length) html += sectionHead('Active', plural(active.length, 'group')) + active.map(groupRow).join('');
+    if (done.length) html += sectionHead('Settled', plural(done.length, 'group')) + done.map(groupRow).join('');
     return html;
+  }
+
+  // ---------- rows for expenses and payments (Activity and the trip page) ----------
+  function eventsOf(trip) {
+    return trip.expenses.map(function (e) { return { trip: trip, e: e, date: e.date }; })
+      .concat(trip.payments.map(function (p) { return { trip: trip, p: p, date: p.date }; }));
+  }
+  // The number on the right is what the expense means for me; the full amount is in the small line.
+  function eventRow(it, onTripPage) {
+    var trip = it.trip, icon, title, sub, amt, cls = '';
+    if (it.p) {
+      var p = it.p;
+      icon = '<span class="icon ' + (p.confirmed ? 'ok' : '') + '">' + ic(p.confirmed ? 'check' : 'clock') + '</span>';
+      title = nameOf(trip, p.fromId, 'You') + ' paid ' + nameOf(trip, p.toId, 'you');
+      sub = p.confirmed ? 'Payment received' : 'Waiting for ' + nameOf(trip, p.toId, 'you') + ' to confirm';
+      amt = rupees(p.amount);
+    } else {
+      var e = it.e;
+      var line = trip.meId ? Calc.breakdown({ friends: trip.friends, expenses: [e] }, trip.meId)[0] : null;
+      icon = '<span class="icon">' + iconFor(e.title) + '</span>';
+      title = esc(e.title);
+      sub = nameOf(trip, e.payerId, 'You') + ' paid ' + rupees(e.amount) + (e.hasBill ? ' · bill' : '');
+      amt = !getFriendMe(trip) ? rupees(e.amount) : line ? signed(line.net) : 'Not yours';
+      cls = !getFriendMe(trip) ? '' : line ? tone(line.net) : 'none';
+    }
+    var inner = icon + '<span class="grow"><span class="title">' + title + '</span><span class="sub">' + sub + (onTripPage ? '' : ' · ' + esc(trip.name)) + '</span>' +
+      (it.e && it.e.note && onTripPage ? '<span class="sub note">' + esc(it.e.note) + '</span>' : '') + '</span><span class="amt ' + cls + '">' + amt + '</span>';
+    return onTripPage
+      ? '<button class="list-row" data-action="' + (it.p ? 'payment-details' : 'how-split') + '" data-id="' + esc((it.p || it.e).id) + '">' + inner + '</button>'
+      : '<a class="list-row" href="#/t/' + esc(trip.code) + '">' + inner + '</a>';
+  }
+  // Newest first, in one card per day.
+  function eventList(items, onTripPage) {
+    items = items.slice().reverse();
+    items.sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+    var days = [];
+    items.slice(0, onTripPage ? 2000 : 60).forEach(function (it) {
+      var day = dayLabel(it.date);
+      if (!days.length || days[days.length - 1].day !== day) days.push({ day: day, rows: '' });
+      days[days.length - 1].rows += eventRow(it, onTripPage);
+    });
+    return days.map(function (d) { return '<div class="cap day">' + esc(d.day) + '</div><div class="card list">' + d.rows + '</div>'; }).join('');
   }
 
   function dynActivity() {
     if (!Store.myTrips().length) return '<p class="empty">Nothing here yet. Start a trip first.</p>';
     if (!loadedTrips().length) return '<p class="empty">Loading…</p>';
-    var items = allExpenses().slice(0, 50);
-    return items.length ? activityRows(items) : '<p class="empty">No expenses yet.</p>';
+    var items = [];
+    loadedTrips().forEach(function (trip) { items = items.concat(eventsOf(trip)); });
+    items = items.filter(function (it) { return filters.activity === 'all' || (filters.activity === 'payments') === !!it.p; });
+    return tabs('activity', [['all', 'All'], ['expenses', 'Expenses'], ['payments', 'Payments']]) +
+      (items.length ? eventList(items, false) : '<p class="empty">Nothing here yet.</p>');
   }
 
   function currentPage() {
@@ -294,35 +369,37 @@
 
   function navHtml(active) {
     function item(href, key, icon, text) {
-      return '<a class="nav-item' + (active === key ? ' on' : '') + '" href="' + href + '"><span class="ni">' + icon + '</span>' + text + '</a>';
+      return '<a class="' + (active === key ? 'on' : '') + '"' + (active === key ? ' aria-current="page"' : '') + ' href="' + href + '">' + ic(icon) + text + '</a>';
     }
-    return '<nav class="nav" aria-label="Main">' + item('#/', 'home', '⌂', 'Home') + item('#/trips', 'trips', '◎', 'Groups') +
-      '<button class="nav-plus" data-action="nav-plus" aria-label="Add">＋</button>' +
-      item('#/activity', 'activity', '♢', 'Activity') + item('#/you', 'you', '☺', 'You') + '</nav>';
+    return '<nav class="nav" aria-label="Main">' + item('#/', 'home', 'wallet', 'Balances') + item('#/trips', 'trips', 'people', 'Groups') +
+      item('#/activity', 'activity', 'receipt', 'Activity') + '</nav>';
   }
 
   function brandRow() {
-    return '<div class="brand"><span class="logo">🤝</span><span class="brand-name">SettleKaro</span></div>';
+    var name = Store.getMyName();
+    var photo = Auth.isLoggedIn() && profileCache && profileCache.avatar;
+    return '<div class="brand"><a class="brand-name" href="#/">SettleKaro<i></i></a><a class="av me" href="#/you" aria-label="You"' +
+      (photo ? ' style="background:url(' + esc(photo) + ') center/cover"></a>' : '>' + (name ? esc(initials(name)) : 'You') + '</a>') + '</div>';
   }
 
   function newTripForm() {
     var emojis = TRIP_EMOJIS.map(function (e, i) {
       return '<label class="emoji-opt"><input type="radio" name="emoji" value="' + e + '" aria-label="Picture ' + (i + 1) + '"' + (i === 0 ? ' checked' : '') + '><span>' + e + '</span></label>';
     }).join('');
-    return '<form class="card roomy" data-form="new-trip" style="margin-top:22px">' +
-      '<label for="trip-name" style="margin-top:0">Start a new trip</label>' +
-      '<input id="trip-name" name="name" type="text" maxlength="40" placeholder="Trip name, e.g. Goa Gang" autocomplete="off">' +
+    return sectionHead('New group', '') + '<form class="card roomy" data-form="new-trip">' +
+      '<label for="trip-name" style="margin-top:0">Trip name</label>' +
+      '<input id="trip-name" name="name" type="text" maxlength="40" placeholder="e.g. Goa Gang" autocomplete="off">' +
       '<label for="my-name">Your name</label>' +
       '<input id="my-name" name="me" type="text" maxlength="20" placeholder="e.g. Pragya" autocomplete="off" value="' + esc(Store.getMyName()) + '">' +
       '<fieldset><legend>Pick a picture</legend><div class="pick">' + emojis + '</div></fieldset>' +
       '<p class="error" data-error></p>' +
-      '<button class="btn-primary big" type="submit" style="margin-top:0">Create trip</button></form>';
+      '<button class="btn-primary big" type="submit">Create trip</button></form>';
   }
 
   function loginForm() {
     if (Auth.isLoggedIn()) {
       return '<div class="card roomy" style="margin-top:14px"><p><b>You are logged in</b> as ' + esc(Auth.email()) + '.</p>' +
-        '<a class="btn-primary big" href="#/" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:12px">Go to your trips</a></div>';
+        '<a class="btn-primary big" href="#/">Go to your trips</a></div>';
     }
     if (loginState.step === 'code') {
       return '<form class="card roomy" data-form="login-code" style="margin-top:14px">' +
@@ -330,7 +407,7 @@
         '<label for="login-code">6-digit code</label>' +
         '<input id="login-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456">' +
         '<p class="error" data-error></p>' +
-        '<button class="btn-primary big" type="submit" style="margin-top:0">Log in</button>' +
+        '<button class="btn-primary big" type="submit">Log in</button>' +
         '<div class="inline" style="margin-top:10px"><button class="btn-plain" type="button" data-action="login-resend" style="flex:1">Send a new code</button>' +
         '<button class="btn-plain" type="button" data-action="login-reset" style="flex:1">Different email</button></div></form>';
     }
@@ -339,22 +416,19 @@
       '<label for="login-email">Your email</label>' +
       '<input id="login-email" name="email" type="text" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc(loginState.email) + '">' +
       '<p class="error" data-error></p>' +
-      '<button class="btn-primary big" type="submit" style="margin-top:0">Send code</button></form>';
+      '<button class="btn-primary big" type="submit">Send code</button></form>';
   }
 
   function homeView() {
     var page = currentPage();
     var top, extra = '';
     if (page === 'home') {
-      top = '<header class="top-home">' + brandRow() +
-        '<h1 class="tagline">Settle up,<br>stay <u>close.</u></h1>' +
-        '<p class="sub-tagline">Money sorted. Friendship untouched.</p>' +
-        '<div class="art" aria-hidden="true"><span class="a1">🌴</span><span class="a2">🥥</span><span class="a3">🏖️</span><span class="a4">🌊</span><span class="a5">☀️</span></div></header>';
+      top = '<header class="top-plain">' + brandRow() + '</header>';
     } else if (page === 'trips') {
-      top = '<header class="top-plain">' + brandRow() + '<h1>Your groups</h1></header>';
+      top = '<header class="top-plain">' + brandRow() + '</header>';
       extra = newTripForm();
     } else if (page === 'activity') {
-      top = '<header class="top-plain">' + brandRow() + '<h1>Recent activity</h1></header>';
+      top = '<header class="top-plain">' + brandRow() + '<h1>Activity</h1></header>';
     } else if (page === 'login') {
       top = '<header class="top-plain">' + brandRow() + '<h1>Log in</h1></header>';
       extra = loginForm();
@@ -366,7 +440,7 @@
           '<button class="btn-plain" data-action="logout" style="margin-top:12px">Log out</button></div>'
         : '<div class="card roomy" style="margin-top:14px"><p><b>Keep your trips on any phone</b></p>' +
           '<p class="hint" style="margin-top:4px">Log in with your email (no password) and your trips follow you to a new phone. Friends can still open trip links without logging in.</p>' +
-          '<a class="btn-primary big" href="#/login" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:12px">Log in</a></div>';
+          '<a class="btn-primary big" href="#/login">Log in</a></div>';
       var privacy = '<div class="card roomy" style="margin-top:14px"><p><b>Links are not private.</b></p>' +
         '<p class="hint" style="margin-top:6px">Anyone with a trip\'s link can see and add to that trip, whether or not they log in. Share links only with friends you trust.</p></div>';
       if (Auth.isLoggedIn()) {
@@ -374,7 +448,7 @@
         var savedName = (profileCache && profileCache.name) || Store.getMyName();
         extra = '<form class="card roomy" data-form="my-name" data-original="' + esc(savedName) + '" style="margin-top:14px"><label for="you-name" style="margin-top:0">Your name</label>' +
           '<input id="you-name" name="name" type="text" maxlength="20" autocomplete="off" value="' + esc(savedName) + '">' +
-          '<p class="error" data-error></p><button class="btn-primary big" type="submit" style="margin-top:0" disabled>Update</button></form>' +
+          '<p class="error" data-error></p><button class="btn-primary big" type="submit" disabled>Update</button></form>' +
           account + privacy;
       } else {
         extra = account + privacy;
@@ -384,18 +458,18 @@
   }
 
   function messageView(title, text, buttonHtml) {
-    return '<div class="tc-indigo"><header class="hero"><div class="hero-top"><a class="back" href="#/">← Trips</a></div>' +
-      '<div class="hero-row"><div class="hero-text"><h1>' + esc(title) + '</h1></div></div></header></div>' +
+    return '<header class="trip-top"><a class="round" href="#/trips" aria-label="Back to groups">' + ic('back') + '</a><div><h1>' + esc(title) + '</h1></div><span class="round ghost"></span></header>' +
       '<div class="card roomy" style="margin-top:20px"><p style="overflow-wrap:anywhere">' + esc(text) + '</p>' +
       (buttonHtml ? '<div style="margin-top:14px">' + buttonHtml + '</div>' : '') + '</div>';
   }
 
   function dayLabel(iso) {
     var d = new Date(iso), now = new Date();
-    if (d.toDateString() === now.toDateString()) return 'Today';
+    var short = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    if (d.toDateString() === now.toDateString()) return 'Today · ' + short;
     var y = new Date(now); y.setDate(now.getDate() - 1);
-    if (d.toDateString() === y.toDateString()) return 'Yesterday';
-    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    if (d.toDateString() === y.toDateString()) return 'Yesterday · ' + short;
+    return short;
   }
 
   // "You" or the person's name, for sentences.
@@ -403,54 +477,22 @@
     var f = friendById(trip, id);
     return !f ? 'someone' : isMe(trip, f) ? you : esc(f.name);
   }
-  function paymentItem(trip, p) {
-    return '<div class="tl-item"><div class="expense"><div class="icon">' + (p.confirmed ? '✅' : '⏳') + '</div>' +
-      '<div class="grow"><div class="title">' + nameOf(trip, p.fromId, 'You') + ' paid ' + nameOf(trip, p.toId, 'you') + '</div>' +
-      '<div class="sub">' + (p.confirmed ? 'Payment received' : 'Waiting for ' + nameOf(trip, p.toId, 'you') + ' to confirm') + '</div></div>' +
-      '<div class="amt">' + rupees(p.amount) + '</div>' +
-      '<button class="icon-btn" data-action="ask-delete-payment" data-id="' + esc(p.id) + '" aria-label="Remove this payment">✕</button></div></div>';
-  }
-
-  function timelineHtml(trip) {
-    var html = '', lastDay = null;
-    var items = trip.expenses.concat(trip.payments).reverse();
-    items.sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
-    items.forEach(function (e) {
-      var day = dayLabel(e.date);
-      if (day !== lastDay) { html += '<div class="tl-day">' + esc(day) + '</div>'; lastDay = day; }
-      if (e.fromId) { html += paymentItem(trip, e); return; }
-      var payer = friendById(trip, e.payerId);
-      html += '<div class="tl-item"><div class="expense"><div class="icon">' + iconFor(e.title) + '</div>' +
-        '<div class="grow"><div class="title">' + esc(e.title) + '</div>' +
-        '<div class="sub">' + (payer ? (isMe(trip, payer) ? 'You' : esc(payer.name)) : 'Someone') + ' paid · split ' + e.splitIds.length + '</div>' +
-        (e.note ? '<div class="note">' + esc(e.note) + '</div>' : '') +
-        '<button class="link-btn small" data-action="how-split" data-id="' + esc(e.id) + '">How was this split?</button>' +
-        (e.hasBill ? ' <button class="link-btn small" data-action="view-bill" data-id="' + esc(e.id) + '">🧾 View bill</button>' : '') + '</div>' +
-        '<div class="amt">' + rupees(e.amount) + '</div>' +
-        '<button class="icon-btn" data-action="edit-expense" data-id="' + esc(e.id) + '" aria-label="Edit ' + esc(e.title) + '">✎</button>' +
-        '<button class="icon-btn" data-action="ask-delete-expense" data-id="' + esc(e.id) + '" aria-label="Delete ' + esc(e.title) + '">✕</button></div></div>';
-    });
-    return '<div class="tl">' + html + '</div>';
-  }
-
   function tripView(trip) {
     var n = trip.friends.length;
     var total = Calc.total(trip);
+    var mine = myBalance(trip);
+    var myShare = 0;
+    if (mine !== null) Calc.breakdown({ friends: trip.friends, expenses: trip.expenses }, trip.meId).forEach(function (l) { myShare += l.share; });
     var bal = Calc.balances(trip);
-    var each = n ? Math.round(total / n) : 0;
     var pays = Calc.toPay(trip);
     var waiting = trip.payments.filter(function (p) { return !p.confirmed; });
     var forMe = waiting.filter(function (p) { return p.toId === trip.meId; });
     var st = statusOf(trip);
 
-    var avatars = trip.friends.map(function (f) { return avatar(trip, f); }).join('');
-    var friendPills = trip.friends.map(function (f) {
-      return '<span class="pill">' + avatar(trip, f, 'sm') + label(trip, f) + '</span>';
-    }).join('');
 
     var mePicker = '';
     if (n > 0 && !getFriendMe(trip)) {
-      mePicker = '<div class="section-head"><h2>Which one is you?</h2></div><div class="card"><div class="friends-row">' +
+      mePicker = sectionHead('Which one is you?', '') + '<div class="card"><div class="friends-row">' +
         trip.friends.map(function (f) {
           return '<button class="pill" data-action="set-me" data-id="' + esc(f.id) + '">' + avatar(trip, f, 'sm') + esc(f.name) + '</button>';
         }).join('') + '</div></div>';
@@ -458,13 +500,10 @@
 
     var balanceRows = trip.friends.map(function (f) {
       var b = bal[f.id];
-      var cls = b > 0 ? 'pos' : b < 0 ? 'neg' : 'zero';
-      var verb = b > 0 ? 'gets back' : b < 0 ? 'owes' : 'all square';
-      var amt = b === 0 ? '₹0' : (b > 0 ? '+' : '−') + rupees(Math.abs(b));
-      return '<button class="row" data-action="why" data-id="' + esc(f.id) + '">' + avatar(trip, f) +
-        '<div class="grow"><div class="name">' + label(trip, f) + '</div><div class="sub">' + verb + '</div>' +
-        (trip.expenses.length || trip.payments.length ? '<div class="why">Why this amount?</div>' : '') + '</div>' +
-        '<div class="amt ' + cls + '">' + amt + '</div></button>';
+      return '<button class="list-row row" data-action="why" data-id="' + esc(f.id) + '">' + avatar(trip, f) +
+        '<span class="grow"><span class="title">' + label(trip, f) + '</span><span class="sub">' + (b > 0 ? 'Gets back' : b < 0 ? 'Owes' : 'All square') +
+        (trip.expenses.length || trip.payments.length ? ' · <u>why?</u>' : '') + '</span></span>' +
+        '<span class="amt ' + tone(b) + '">' + signed(b) + '</span></button>';
     }).join('');
 
     var smart = '';
@@ -472,47 +511,41 @@
       smart = '<div class="banner-settled">🎉 All settled. Nobody owes anything.</div>';
     } else if (forMe.length) {
       smart = '<button class="smart" data-action="open-settle"><span class="big">' + nameOf(trip, forMe[0].fromId, 'You') + ' says they paid you ' + rupees(forMe[0].amount) +
-        '<span class="small">Tap to confirm' + (forMe.length > 1 ? ' (' + (forMe.length - 1) + ' more waiting)' : '') + '</span></span><span class="go">›</span></button>';
+        '<span class="small">Tap to confirm' + (forMe.length > 1 ? ' (' + (forMe.length - 1) + ' more waiting)' : '') + '</span></span><span class="go">' + ic('go') + '</span></button>';
     } else if (!pays.length && waiting.length) {
       smart = '<button class="smart" data-action="open-settle"><span class="big">Almost settled<span class="small">' + plural(waiting.length, 'payment') +
-        ' waiting to be confirmed</span></span><span class="go">›</span></button>';
+        ' waiting to be confirmed</span></span><span class="go">' + ic('go') + '</span></button>';
     } else if (pays.length) {
       smart = '<button class="smart" data-action="open-settle"><span class="big">' + plural(pays.length, 'payment') +
-        ' settle everyone<span class="small">Tap to see who pays whom</span></span><span class="go">›</span></button>';
+        ' settle everyone<span class="small">Tap to see who pays whom</span></span><span class="go">' + ic('go') + '</span></button>';
     }
 
-    return '<div class="tc-' + esc(trip.color) + '"><header class="hero">' +
-      '<div class="hero-top"><a class="back" href="#/">← Trips</a></div>' +
-      '<div class="hero-row"><div class="hero-text">' +
-      '<p class="eyebrow">' + esc(trip.emoji) + ' ' + plural(n, 'friend') + '</p>' +
-      '<h1>' + esc(trip.name) + '</h1>' +
-      (n ? '<div class="avatars">' + avatars + '</div>' : '') + '</div>' +
-      '<div class="total-card"><div class="label">Total spent</div><div class="big">' + rupees(total) + '</div>' +
-      '<div class="sub">' + (n ? '≈ ' + rupees(each) + ' each' : 'add friends') + '</div></div></div></header></div>' +
-
+    return '<header class="trip-top"><a class="round" href="#/trips" aria-label="Back to groups">' + ic('back') + '</a>' +
+      '<div><h1>' + esc(trip.emoji) + ' ' + esc(trip.name) + '</h1><span class="cap">' + plural(n, 'member') + '</span></div>' +
+      '<button class="round" data-action="share" aria-label="Share link">' + ic('share') + '</button></header>' +
+      '<div class="page">' +
+      '<div class="card balance"><div class="line"><span class="cap">' + (mine === null ? 'Total spent' : 'Your group balance') + '</span>' + (mine === null ? '' : chipFor(mine)) + '</div>' +
+      '<div class="money">' + (mine === null ? rupees(total) : signed(mine)) + '</div>' +
+      '<p class="sub">' + (mine === null ? 'Pick your name below to see your share' : 'Total spent ' + rupees(total) + ' · Your share ' + rupees(myShare)) + '</p>' +
+      '<div class="two"><button class="btn-primary" data-action="open-expense">' + ic('plus') + 'Split expense</button>' +
+      '<button class="btn-plain" data-action="open-settle">Settle up</button></div></div>' +
       mePicker + smart +
-      '<div class="section-head"><h2>Friends</h2></div>' +
-      '<div class="card"><div class="friends-row">' + friendPills +
-      '<button class="pill add" data-action="open-friends">＋ ' + (n ? 'Add / remove' : 'Add friends') + '</button>' +
-      '<button class="pill add" data-action="share">🔗 Share link</button>' +
-      '<button class="pill add" data-action="share-whatsapp">💬 WhatsApp</button></div></div>' +
-
-      '<div class="section-head"><h2>Balances</h2></div>' +
-      '<div class="card">' + (n ? balanceRows : '<p class="empty">Add your friends to see who owes what.</p>') + '</div>' +
-
-      '<div class="section-head"><h2>Timeline</h2></div>' +
+      sectionHead('Balances', '') +
+      '<div class="card list">' + (n ? balanceRows : '<p class="empty">Add your friends to see who owes what.</p>') + '</div>' +
+      '<div class="friends-row"><button class="pill add" data-action="open-friends">' + ic('plus') + (n > 1 ? 'Add / remove friends' : 'Add friends') + '</button>' +
+      '<button class="pill add" data-action="share-whatsapp">Invite on WhatsApp</button></div>' +
+      sectionHead('Expenses', trip.expenses.length ? trip.expenses.length + ' total' : '') +
       (trip.expenses.length || trip.payments.length
-        ? timelineHtml(trip)
-        : '<div class="card"><p class="empty">No expenses yet. Tap the button below to add the first one.</p></div>') +
-
-      '<button class="danger-link" data-action="ask-delete-trip">Delete this trip</button>' +
+        ? eventList(eventsOf(trip), true)
+        : '<div class="card"><p class="empty">No expenses yet. Tap Split expense to add the first one.</p></div>') +
+      '<button class="danger-link" data-action="ask-delete-trip">Delete this trip</button></div>' +
       navHtml('trips');
   }
 
   // A short burst of confetti. Skipped for people who asked their phone for less motion.
   function confetti() {
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var cols = ['#EF5B3A', '#F5A623', '#1E8E5A', '#7ED9A6', '#D6407F', '#0F1B3D'];
+    var cols = ['#E7C059', '#F8DC84', '#34D399', '#A7F3D0', '#F87171', '#FFFFFF'];
     for (var i = 0; i < 40; i++) {
       var p = document.createElement('div');
       p.className = 'confetti-piece';
@@ -549,10 +582,14 @@
       appEl.innerHTML = tripView(state.trip);
       homeCache[code] = state.trip;
       maybeCelebrate(state.trip);
+      if (pending && pending.code === code) {
+        var todo = pending.what; pending = null;
+        if (todo === 'expense') openExpense(state.trip); else openSettle(state.trip);
+      }
     } else if (state.error && state.error.notFound) {
       appEl.innerHTML = messageView('Trip not found',
         'This link doesn\'t match any trip. It may be mistyped, or the trip was deleted.',
-        '<a class="btn-primary" style="display:inline-flex;align-items:center" href="#/">Back to your trips</a>');
+        '<a class="btn-primary" href="#/">Back to your trips</a>');
     } else if (state.error) {
       appEl.innerHTML = messageView('Couldn\'t load the trip', state.error.message,
         '<button class="btn-primary" data-action="retry">Try again</button>');
@@ -602,28 +639,30 @@
       var pick = existing ? existing.payerId === f.id : isMe(trip, f);
       return '<option value="' + esc(f.id) + '"' + (pick ? ' selected' : '') + '>' + label(trip, f) + '</option>';
     }).join('');
-    var chips = trip.friends.map(function (f) {
+    var people = trip.friends.map(function (f) {
       var on = existing ? existing.splitIds.indexOf(f.id) !== -1 : true;
-      return '<label class="chip"><input type="checkbox" name="split" value="' + esc(f.id) + '"' + (on ? ' checked' : '') + '><span>' + label(trip, f) + '</span></label>';
+      return '<label class="check-row"><input type="checkbox" name="split" value="' + esc(f.id) + '"' + (on ? ' checked' : '') + '><i></i><span class="grow">' + label(trip, f) + '</span><span class="amt" data-share></span></label>';
     }).join('');
     var editing = !!existing;
     openSheet(sheetHead(editing ? 'Edit expense' : 'Add expense') +
       '<form data-form="add-expense" novalidate' + (editing ? ' data-edit-id="' + esc(existing.id) + '"' : '') + '>' +
+      '<div class="amount-card"><label class="cap" for="exp-amount">Amount (whole rupees)</label>' +
+      '<div class="amount-wrap"><span>₹</span><input id="exp-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (editing ? existing.amount : '') + '"></div></div>' +
       '<label for="exp-title">What was it for?</label>' +
       '<input id="exp-title" name="title" type="text" maxlength="40" autocomplete="off" placeholder="e.g. Beach shack dinner" value="' + (editing ? esc(existing.title) : '') + '">' +
-      '<label for="exp-amount">Amount (whole rupees)</label>' +
-      '<div class="amount-wrap"><span>₹</span><input id="exp-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="' + (editing ? existing.amount : '') + '"></div>' +
       '<label for="exp-payer">Who paid?</label><select id="exp-payer" name="payer">' + payerOpts + '</select>' +
+      '<fieldset><legend class="sr">Split equally between</legend><div class="section-head"><h2>Split with</h2><span class="cap gold" data-each></span></div>' +
+      '<div class="card list">' + people + '</div></fieldset>' +
+      '<p class="preview" data-preview></p>' +
       '<label for="exp-bill">' + (editing && existing.hasBill ? 'Replace the bill picture (optional)' : 'Bill picture (optional)') + '</label>' +
       '<input id="exp-bill" name="bill" type="file" accept="image/png,image/jpeg" class="file-input">' +
       '<p class="hint" style="margin-top:4px">PNG or JPG. We shrink it so it saves fast.' + (editing && existing.hasBill ? ' A bill is attached now; leave this empty to keep it.' : '') + '</p>' +
       (editing && existing.hasBill ? '<label class="chip" style="margin-top:8px"><input type="checkbox" name="removeBill"><span>Remove the current bill</span></label>' : '') +
       '<label for="exp-note">Note (optional)</label>' +
       '<input id="exp-note" name="note" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Cash, the cab driver had no change" value="' + (editing ? esc(existing.note) : '') + '">' +
-      '<fieldset><legend>Split equally between</legend><div class="chips">' + chips + '</div></fieldset>' +
-      '<p class="preview" data-preview></p><p class="error" data-error></p>' +
-      '<button class="btn-primary big" type="submit">' + (editing ? 'Save changes' : 'Save expense') + '</button></form>');
-    if (editing) updatePreview(sheetEl.querySelector('[data-form=add-expense]'));
+      '<p class="error" data-error></p>' +
+      '<button class="btn-primary big" type="submit" data-save>' + (editing ? 'Save changes' : 'Save expense') + '</button></form>');
+    updatePreview(sheetEl.querySelector('[data-form=add-expense]'));
   }
 
   // An in-page "are you sure?" (not the browser's pop-up, which looks different on every phone).
@@ -685,7 +724,7 @@
       var key = trip.code + ':' + trip.expenses.length + ':' + trip.payments.length;
       if (trip.expenses.length && !confettiDone[key]) { confettiDone[key] = true; setTimeout(confetti, 150); }
     }
-    openSheet(sheetHead('Settle smart') + body + '<p class="error" data-error></p>' +
+    openSheet(sheetHead('Settle up') + body + '<p class="error" data-error></p>' +
       '<button class="btn-plain" data-action="close-sheet" style="width:100%;margin-top:14px">Done</button>');
   }
   function payLine(trip, from, to, amount, btns, note) {
@@ -705,8 +744,8 @@
         ? 'Only save this once the money has reached you. Balances change straight away.'
         : 'This doesn\'t send any money. It tells ' + esc(to.name) + ' you paid, and balances change when they confirm.') + '</p>' +
       '<form data-form="record" novalidate data-from="' + esc(fromId) + '" data-to="' + esc(toId) + '">' +
-      '<label for="rec-amount">Amount (whole rupees)</label>' +
-      '<div class="amount-wrap"><span>₹</span><input id="rec-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" value="' + amount + '"></div>' +
+      '<div class="amount-card"><label class="cap" for="rec-amount">Amount (whole rupees)</label>' +
+      '<div class="amount-wrap"><span>₹</span><input id="rec-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" value="' + amount + '"></div></div>' +
       '<p class="hint" style="margin-top:4px">Paid only part of it? Change the amount.</p>' +
       '<p class="error" data-error></p>' +
       '<button class="btn-primary big" type="submit">' + (mineToGet ? 'I got the money' : 'I\'ve paid') + '</button></form>');
@@ -761,11 +800,33 @@
     openSheet(sheetHead('How was this split?') +
       '<p class="big-line">' + esc(e.title) + '</p>' +
       '<div class="math-box">' + (payer ? '<b>' + label(trip, payer) + '</b> paid ' : 'Paid ') + rupees(e.amount) +
-      '.<br>' + rupees(e.amount) + ' ÷ ' + plural(ids.length, 'person') + ' = ' + (extra ? 'about ' : '') + rupees(base) + ' each' +
-      (extra ? '.<br>' + plural(extra, 'person') + ' pays ₹1 extra, so the shares add up to exactly ' + rupees(e.amount) + '.' : '.') + '</div>' +
-      rows +
-      '<button class="btn-plain" data-action="close-sheet" style="width:100%;margin-top:14px">Done</button>');
+      '.<br>' + rupees(e.amount) + ' ÷ ' + (ids.length === 1 ? '1 person' : ids.length + ' people') + ' = ' + (extra ? 'about ' : '') + rupees(base) + ' each' +
+      (extra ? '.<br>' + (extra === 1 ? '1 person pays' : extra + ' people pay') + ' ₹1 extra, so the shares add up to exactly ' + rupees(e.amount) + '.' : '.') + '</div>' +
+      rows + (e.note ? '<p class="hint" style="margin-top:12px;overflow-wrap:anywhere">Note: ' + esc(e.note) + '</p>' : '') +
+      (e.hasBill ? '<button class="btn-plain wide" data-action="view-bill" data-id="' + esc(e.id) + '">View bill</button>' : '') +
+      '<div class="two"><button class="btn-plain" data-action="edit-expense" data-id="' + esc(e.id) + '">Edit</button>' +
+      '<button class="btn-plain neg" data-action="ask-delete-expense" data-id="' + esc(e.id) + '">Delete</button></div>');
   }
+  function openPaymentDetails(trip, id) {
+    var p = trip.payments.filter(function (x) { return x.id === id; })[0];
+    if (!p) return;
+    if (!p.confirmed) { openSettle(trip); return; }
+    var from = friendById(trip, p.fromId), to = friendById(trip, p.toId);
+    openSheet(sheetHead('Payment') + payLine(trip, from, to, p.amount, '', dayLabel(p.date)) +
+      '<div class="two"><button class="btn-plain neg" data-action="ask-delete-payment" data-id="' + esc(p.id) + '">Remove</button>' +
+      '<button class="btn-plain" data-action="close-sheet">Done</button></div>');
+  }
+  // From Home: which trip is this expense for?
+  function pickTrip() {
+    var trips = loadedTrips();
+    if (!trips.length) { location.hash = '#/trips'; return; }
+    if (trips.length === 1) { goDo(trips[0].code, 'expense'); return; }
+    openSheet(sheetHead('Which trip?') + '<div class="card list flat">' + trips.map(function (t) {
+      return '<button class="list-row" data-action="pick-trip" data-id="' + esc(t.code) + '"><span class="icon">' + esc(t.emoji) + '</span><span class="grow"><span class="title">' + esc(t.name) +
+        '</span><span class="sub">' + plural(t.friends.length, 'member') + '</span></span><span class="go">' + ic('go') + '</span></button>';
+    }).join('') + '</div>');
+  }
+  function goDo(code, what) { pending = { code: code, what: what }; location.hash = '#/t/' + code; }
 
   // A pay QR or a bill, fetched only when asked for (they are bigger than the rest of the trip).
   function openPicture(title, intro, fetcher, buttons) {
@@ -813,7 +874,7 @@
     var name = p.name || Store.getMyName() || Auth.email();
     var photo = p.avatar
       ? '<span class="av big-av" role="img" aria-label="Your photo" style="background:url(' + esc(p.avatar) + ') center/cover"></span>'
-      : '<span class="av big-av" style="background:#4B4FA8">' + esc((name || '?').charAt(0).toUpperCase()) + '</span>';
+      : '<span class="av big-av">' + esc(initials(name || '?')) + '</span>';
     return '<div class="card roomy" style="margin-top:14px"><div class="profile-top">' + photo +
       '<div class="grow"><p><b>Your photo</b></p><p class="hint">Friends in your trips see it instead of your initial.</p></div></div>' +
       '<label class="file-btn">' + (p.avatar ? 'Change photo' : 'Add photo') + '<input type="file" accept="image/png,image/jpeg" data-upload="avatar"></label>' +
@@ -893,12 +954,22 @@
       if (ev.target === target) closeSheet(); // only a tap on the dark area, not inside the sheet
     } else if (action === 'close-sheet') {
       closeSheet();
-    } else if (action === 'nav-plus') {
-      if (trip && codeFromUrl()) openExpense(trip);
-      else {
-        var go = function () { var i = document.getElementById('trip-name'); if (i) i.focus(); };
-        if (location.hash !== '#/trips') { location.hash = '#/trips'; setTimeout(go, 50); } else go();
-      }
+    } else if (action === 'filter') {
+      filters[target.getAttribute('data-which')] = target.getAttribute('data-value');
+      renderDyn();
+    } else if (action === 'new-group') {
+      var box = document.getElementById('trip-name');
+      if (box) { box.scrollIntoView({ block: 'center' }); box.focus(); }
+    } else if (action === 'home-split') {
+      pickTrip();
+    } else if (action === 'pick-trip') {
+      goDo(target.getAttribute('data-id'), 'expense');
+    } else if (action === 'home-settle') {
+      // Opens the trip where I have the most to pay or get back.
+      var top = loadedTrips().filter(function (t) { return myBalance(t); }).sort(function (a, b) { return Math.abs(myBalance(b)) - Math.abs(myBalance(a)); })[0];
+      if (top) goDo(top.code, 'settle'); else toast('You\'re all square');
+    } else if (action === 'payment-details' && trip) {
+      openPaymentDetails(trip, target.getAttribute('data-id'));
     } else if (action === 'view-bill' && trip) {
       openBill(trip, target.getAttribute('data-id'));
     } else if (action === 'open-pay' && trip) {
@@ -1171,12 +1242,15 @@
     var rawAmount = form.elements.amount.value;
     var amount = /^\d+$/.test(rawAmount) ? parseInt(rawAmount, 10) : 0;
     var n = form.querySelectorAll('input[name=split]:checked').length;
-    var el = form.querySelector('[data-preview]');
-    if (!amount || !n) { el.textContent = ''; return; }
-    var base = Math.floor(amount / n), extra = amount - base * n;
-    el.textContent = extra === 0
-      ? rupees(base) + ' each'
-      : 'About ' + rupees(base) + ' each (' + plural(extra, 'person') + ' pays ₹1 extra so it adds up)';
+    var ok = amount && n;
+    var base = ok ? Math.floor(amount / n) : 0, extra = ok ? amount - base * n : 0;
+    var each = (extra ? '≈ ' : '') + rupees(base);
+    form.querySelector('[data-each]').textContent = ok ? each + ' / person' : '';
+    form.querySelector('[data-preview]').textContent = extra ? (extra === 1 ? '1 person pays' : extra + ' people pay') + ' ₹1 extra so it adds up.' : '';
+    Array.prototype.forEach.call(form.querySelectorAll('.check-row'), function (row) {
+      row.querySelector('[data-share]').textContent = ok && row.querySelector('input').checked ? each : '';
+    });
+    form.querySelector('[data-save]').textContent = (form.getAttribute('data-edit-id') ? 'Save changes' : 'Save expense') + (amount ? ' · ' + rupees(amount) : '');
   }
   document.addEventListener('input', function (ev) {
     var nameForm = ev.target.closest('[data-form=my-name]');
@@ -1230,6 +1304,6 @@
   setInterval(function () { if (!sheetEl.firstChild) refreshQuietly(); }, REFRESH_EVERY_MS);
 
   syncAccount();
-  window.addEventListener('hashchange', function () { closeSheet(); render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', function () { closeSheet(); if (pending && pending.code !== codeFromUrl()) pending = null; render(); window.scrollTo(0, 0); });
   render();
 })();
