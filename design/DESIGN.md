@@ -1,39 +1,34 @@
-# Design: SettleKaro (mint and orange)
+# Design: SettleKaro (dark and gold)
 
 Name: **SettleKaro**. Tagline: **Money sorted. Friendship untouched.**
-Phone-first, one centred column (max 430px). Soft mint background, white cards, orange for actions, green for "money coming back". Based on the reference screen the user shared.
+Based on Pragya's Google Stitch design ("CredWise Dark Expense Tracker", December 2026). Phone-first, one centred column (max 430px).
 
-## Colours (dark theme)
+## Colours
 | Use | Colour |
 |---|---|
-| Page background | Deep navy `#0B1220` |
-| Cards and pop-ups | `#151E33` (slightly lighter: `#1D2842`) |
-| Actions, active tab, + button, trip headers | Orange `#EF5B3A` to `#F58A4F` |
-| Text | Near white `#EEF2FA`; soft text `#93A0BA` |
-| Chips and highlights | Dark green `#1C3A33` on mint text `#7CF0BC` |
-| Money you get back | Green `#3DDC97` (with a + sign) |
-| Money you owe | Coral red `#FF7A6B` (with a − sign) |
-
-There is no colour picker. Every trip uses the same orange header. A trip still gets its own picture (emoji).
-Money is never shown by colour alone: there is always a + or − sign and the words.
-
-## Pages (bottom bar: Home, Groups, +, Activity, You)
-- **Home:** logo and name, headline "Settle up, stay close.", beach banner (drawn from emoji; swap for real art later), "You're owed ₹X" card with Settle up, the open trip with its payments to square up, recent activity.
-- **Groups:** a card per trip, settled trips below, and the new-trip form.
-- **Activity:** latest expenses across all trips.
-- **You:** change your name; plain note that there is no login.
-- **Trip page:** header in the trip colour, settle-smart card, friends, balances (tap for "Why this amount?"), timeline with notes and "How was this split?". The + button adds an expense.
-
-## Screens
-- **Your trips (home):** a colourful card per trip with its picture, a status chip ("You're owed ₹640", "You owe ₹220", "All square", "No expenses yet", "All settled 🎉") and a stack of friends' initials. Settled trips move to a "Settled" list below. Under the cards: the "Start a new trip" form with name, your name, colour and picture.
-- **Trip page:** header in the trip's colour with total spent; a lime "settle smart" card ("2 payments settle everyone") or a lime "All settled" banner; friends; balances (tap one for "Why this amount?"); a timeline of expenses grouped by day, each with an optional note and "How was this split?".
-- **Pop-ups (from the bottom):** add friends, add expense (with optional note), settle smart (with a Nudge button on payments owed to you), why this amount, how was this split, nudge, share link, confirm delete.
-
-## Nudge
-Pick a tone (gentle, quick, playful), see the message, then the phone's share menu opens. The person sends it themselves. Nothing is stored or sent by the app.
-
-## Motion
-Confetti when a trip becomes settled. It is switched off for people who asked their phone for less motion.
+| Page background | Near black `#131217` |
+| Cards | `#1B1A1F` with a thin outline `#302F34` |
+| Grey buttons, icon boxes, initials | `#2A292E` |
+| Main buttons, picked tab, tick boxes | Gold `#E7C059` with dark text |
+| Small gold words and icons | `#F3D98B` |
+| Text | `#F1F0F4`; soft text `#A5A3AB` |
+| Money you get back | Green `#34D399`, always with a + sign |
+| Money you owe | Red `#F87171`, always with a − sign |
 
 ## Type
-Poppins (400, 500, 600, 700). Form text is 16px so phones don't zoom in.
+Space Grotesk for headings and big amounts, Geist for everything else. Small labels are capitals. Form text is 16px so phones don't zoom in.
+
+## Pages (bottom bar: Balances, Groups, Activity; your initial, top right, opens You)
+- **Balances (home):** net balance, owed and owe, Split expense and Settle up, active groups, and people who owe you or whom you owe.
+- **Groups:** balance across groups, New group, active groups, settled groups, new-group form.
+- **Activity:** expenses and payments by day, with All / Expenses / Payments.
+- **Trip page:** your balance in this group, everyone's balances (tap for why), friends, expenses by day (tap for the split, bill, edit and delete).
+- **Pop-ups:** add expense (live share per person), settle up, record a payment, and the rest.
+
+On expense rows, the number on the right is your part (+ or −). The full amount is in the small line below the title.
+
+## Left out of the Stitch design on purpose
+Exact and percent splits, bank transfer, Apple Pay, search, and picking a date: the app can't do these yet, and a button that does nothing would mislead people.
+
+## Motion
+Confetti when a trip becomes settled. Off for people who asked their phone for less motion.
