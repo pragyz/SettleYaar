@@ -18,11 +18,16 @@ Based on Pragya's Google Stitch design ("CredWise Dark Expense Tracker", Decembe
 ## Type
 Space Grotesk for headings and big amounts, Geist for everything else. Small labels are capitals. Form text is 16px so phones don't zoom in.
 
-## Pages (bottom bar: Balances, Groups, Activity; your initial, top right, opens You)
-- **Balances (home):** net balance, owed and owe, Split expense and Settle up, active groups, and people who owe you or whom you owe.
-- **Groups:** balance across groups, New group, active groups, settled groups, new-group form.
+## Logo
+Two linked rings on a gold tile: friends who stay close.
+
+## Pages (bottom bar: Home, Groups, +, Activity, You)
+- **Home:** logo, "Settle the money and relationships.", net balance with Split expense and Settle up, active groups with a New group tile, people, recent activity.
+- **Groups:** balance across groups, New group, active groups, settled groups.
 - **Activity:** expenses and payments by day, with All / Expenses / Payments.
-- **Trip page:** your balance in this group, everyone's balances (tap for why), friends, expenses by day (tap for the split, bill, edit and delete).
+- **You:** login, name, photo and payment QR.
+- **The + button:** add an expense, friends (inside a group) or a new group.
+- **Group page:** three dots at the top for friends, share link and Delete group; your balance in this group, everyone's balances (tap for why), friends, expenses by day (tap for the split, bill, edit and delete).
 - **Pop-ups:** add expense (live share per person), settle up, record a payment, and the rest.
 
 On expense rows, the number on the right is your part (+ or −). The full amount is in the small line below the title.
