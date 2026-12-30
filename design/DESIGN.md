@@ -22,7 +22,7 @@ Space Grotesk for headings and big amounts, Geist for everything else. Small lab
 Two linked rings on a gold tile: friends who stay close.
 
 ## Pages (bottom bar: Home, Groups, +, Activity, You)
-- **Home:** logo, "Settle the money and relationships.", net balance with Split expense and Settle up, active groups with a New group tile, people, recent activity.
+- **Home:** logo, "Settle the money and maintain relationships.", net balance with Split expense and Settle up, active groups with a New group tile, people, recent activity.
 - **Groups:** balance across groups, New group, active groups, settled groups.
 - **Activity:** expenses and payments by day, with All / Expenses / Payments.
 - **You:** login, name, photo and payment QR.
