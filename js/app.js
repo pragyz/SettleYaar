@@ -456,7 +456,7 @@
     var page = currentPage();
     var top, extra = '';
     if (page === 'home') {
-      top = '<header class="top-plain">' + brandRow() + '<h1 class="tagline">Settle the money and <u>maintain relationships.</u></h1>' +
+      top = '<header class="top-plain">' + brandRow() + '<h1 class="tagline">Settle the money, <u>not the friendship or relationship.</u></h1>' +
         '<p class="sub-tagline">Money sorted. Friendship untouched.</p></header>';
     } else if (page === 'trips') {
       top = '<header class="top-plain">' + brandRow() + '<h1>Your groups</h1></header>';
