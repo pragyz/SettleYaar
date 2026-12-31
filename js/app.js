@@ -456,8 +456,7 @@
     var page = currentPage();
     var top, extra = '';
     if (page === 'home') {
-      top = '<header class="top-plain">' + brandRow() + '<h1 class="tagline">Settle money,<br>save <u>relationships.</u></h1>' +
-        '<p class="sub-tagline">Money sorted. Friendship untouched.</p></header>';
+      top = '<header class="top-plain">' + brandRow() + '<h1 class="tagline">Settle money,<br>save <u>Relationship.</u></h1></header>';
     } else if (page === 'trips') {
       top = '<header class="top-plain">' + brandRow() + '<h1>Your groups</h1></header>';
     } else if (page === 'activity') {

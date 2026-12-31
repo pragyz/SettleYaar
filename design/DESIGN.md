@@ -1,6 +1,6 @@
 # Design: SettleKaro (dark and gold)
 
-Name: **SettleKaro**. Tagline: **Money sorted. Friendship untouched.**
+Name: **SettleKaro**. Tagline: **Settle money, save Relationship.**
 Based on Pragya's Google Stitch design ("CredWise Dark Expense Tracker", December 2026). Phone-first, one centred column (max 430px).
 
 ## Colours
@@ -22,7 +22,7 @@ Space Grotesk for headings and big amounts, Geist for everything else. Small lab
 Two linked rings on a gold tile: friends who stay close.
 
 ## Pages (bottom bar: Home, Groups, +, Activity, You)
-- **Home:** logo, "Settle money, save relationships.", net balance with Split expense and Settle up, active groups with a New group tile, people, recent activity.
+- **Home:** logo, "Settle money, save Relationship.", net balance with Split expense and Settle up, active groups with a New group tile, people, recent activity.
 - **Groups:** balance across groups, New group, active groups, settled groups.
 - **Activity:** expenses and payments by day, with All / Expenses / Payments.
 - **You:** login, name, photo and payment QR.
