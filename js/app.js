@@ -409,10 +409,24 @@
   }
   // The three dots at the top of a group.
   function openGroupMenu(trip) {
+    var me = getFriendMe(trip);
     openSheet(sheetHead(trip.name) + '<div class="card list flat">' +
+      (trip.friends.length ? menuRow('change-me', 'user', me ? 'You are ' + esc(me.name) : 'Which one is you?', me ? 'Not you? Tap to change' : 'Pick your name') : '') +
       menuRow('open-friends', 'people', 'Add / remove friends', plural(trip.friends.length, 'member')) +
       menuRow('share', 'share', 'Share link', 'Anyone with the link can see and change this group') +
       menuRow('ask-delete-trip', 'bin', 'Delete group', 'For everyone. We ask you to confirm first', 'danger') + '</div>');
+  }
+  // Picked the wrong name, or sharing one phone: choose again.
+  function openWho(trip) {
+    openSheet(sheetHead('Which one is you?') +
+      '<p class="hint" style="margin-top:6px">SettleKaro remembers this on this phone.' +
+      (Auth.isLoggedIn() ? ' You are logged in, so it also links this name to your account and photo. To test as a friend, use a private window instead.' : '') + '</p>' +
+      '<div class="friends-row">' + pickMe(trip) + '</div>');
+  }
+  function pickMe(trip) {
+    return trip.friends.map(function (f) {
+      return '<button class="pill' + (isMe(trip, f) ? ' on' : '') + '" data-action="set-me" data-id="' + esc(f.id) + '">' + avatar(trip, f, 'sm') + esc(f.name) + '</button>';
+    }).join('');
   }
   function openNewGroup() { openSheet(sheetHead('New group') + newTripForm()); }
 
@@ -525,10 +539,7 @@
 
     var mePicker = '';
     if (n > 0 && !getFriendMe(trip)) {
-      mePicker = sectionHead('Which one is you?', '') + '<div class="card"><div class="friends-row">' +
-        trip.friends.map(function (f) {
-          return '<button class="pill" data-action="set-me" data-id="' + esc(f.id) + '">' + avatar(trip, f, 'sm') + esc(f.name) + '</button>';
-        }).join('') + '</div></div>';
+      mePicker = sectionHead('Which one is you?', '') + '<div class="card gap"><div class="friends-row">' + pickMe(trip) + '</div></div>';
     }
 
     var balanceRows = trip.friends.map(function (f) {
@@ -556,13 +567,13 @@
     return '<header class="trip-top"><a class="round" href="#/trips" aria-label="Back to groups">' + ic('back') + '</a>' +
       '<div><h1>' + esc(trip.emoji) + ' ' + esc(trip.name) + '</h1><span class="cap">' + plural(n, 'member') + '</span></div>' +
       '<button class="round" data-action="group-menu" aria-label="Group options">' + ic('more') + '</button></header>' +
-      '<div class="page">' +
+      '<div class="page">' + mePicker +
       '<div class="card balance"><div class="line"><span class="cap">' + (mine === null ? 'Total spent' : 'Your group balance') + '</span>' + (mine === null ? '' : chipFor(mine)) + '</div>' +
       '<div class="money">' + (mine === null ? rupees(total) : signed(mine)) + '</div>' +
-      '<p class="sub">' + (mine === null ? 'Pick your name below to see your share' : 'Total spent ' + rupees(total) + ' · Your share ' + rupees(myShare)) + '</p>' +
+      '<p class="sub">' + (mine === null ? 'Pick your name to see your share' : 'Total spent ' + rupees(total) + ' · Your share ' + rupees(myShare)) + '</p>' +
       '<div class="two"><button class="btn-primary" data-action="open-expense">' + ic('plus') + 'Split expense</button>' +
       '<button class="btn-plain" data-action="open-settle">Settle up</button></div></div>' +
-      mePicker + smart +
+      smart +
       sectionHead('Balances', '') +
       '<div class="card list">' + (n ? balanceRows : '<p class="empty">Add your friends to see who owes what.</p>') + '</div>' +
       '<div class="friends-row"><button class="pill add" data-action="open-friends">' + ic('plus') + (n > 1 ? 'Add / remove friends' : 'Add friends') + '</button>' +
@@ -997,6 +1008,8 @@
       renderDyn();
     } else if (action === 'new-group') {
       openNewGroup();
+    } else if (action === 'change-me' && trip) {
+      openWho(trip);
     } else if (action === 'group-menu' && trip) {
       openGroupMenu(trip);
     } else if (action === 'nav-plus') {
@@ -1085,8 +1098,11 @@
       trip.meId = meId;
       var me = getFriendMe(trip);
       if (me) Store.setMyName(me.name);
+      synced = {};   // so the account always gets the latest choice, even when switching back
       syncLink(code);
+      closeSheet();
       render();
+      if (me) toast('You are ' + me.name);
     } else if (action === 'remove-friend' && trip) {
       var fid = target.getAttribute('data-id');
       if (trip.payments.some(function (p) { return p.fromId === fid || p.toId === fid; })) {
