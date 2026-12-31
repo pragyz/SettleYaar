@@ -37,7 +37,9 @@
   function getFriendMe(trip) { return friendById(trip, trip.meId); }
   function initials(name) {
     var w = String(name).trim().split(/\s+/);
-    return ((w[0] || '?').charAt(0) + (w.length > 1 ? w[1].charAt(0) : '')).toUpperCase();
+    // Letters only, so "Ravi 😎" shows R and not half an emoji.
+    var first = function (x) { var m = String(x || '').match(/[^\s\d!-\/:-@\[-`{-~\u2000-\u2BFF\uD800-\uDFFF\uFE0F]/); return m ? m[0] : ''; };
+    return ((first(w[0]) + (w.length > 1 ? first(w[1]) : '')) || Array.from(w[0] || '?')[0]).toUpperCase();
   }
   function avatar(trip, friend, extra) {
     if (friend.avatar) {
@@ -151,7 +153,7 @@
       var have = {};
       Store.myTrips().forEach(function (t) { have[t.code] = t; });
       rows.forEach(function (r) {
-        if (!have[r.code]) Store.remember(r.code, 'Trip');
+        if (!have[r.code]) Store.remember(r.code, 'Group');
         if (r.friend_id && !Store.getMe(r.code)) Store.setMe(r.code, r.friend_id);
       });
       Store.myTrips().forEach(function (t) { syncLink(t.code); });
@@ -222,7 +224,7 @@
     var right = !trip ? '' : st.settled ? '<span class="cap">Settled</span>'
       : b ? '<span class="amt ' + tone(b) + '">' + signed(b) + '</span>' : '<span class="cap">' + (trip.expenses.length ? (b === null ? 'Who are you?' : 'All square') : 'New') + '</span>';
     return '<a class="card list-row solo" href="#/t/' + esc(stub.code) + '"><span class="icon">' + esc(trip ? trip.emoji : (stub.emoji || '🏖️')) + '</span>' +
-      '<span class="grow"><span class="title">' + esc(trip ? trip.name : (stub.name || 'Trip')) + '</span>' +
+      '<span class="grow"><span class="title">' + esc(trip ? trip.name : (stub.name || 'Group')) + '</span>' +
       '<span class="sub">' + (trip ? plural(trip.friends.length, 'member') + ' · ' + rupees(Calc.total(trip)) + ' spent' : 'Loading…') + '</span></span>' +
       right + '<span class="go">' + ic('go') + '</span></a>';
   }
@@ -247,11 +249,11 @@
         '<button class="btn-primary big" data-action="new-group">Start your first group</button></div>';
     }
     var trips = loadedTrips();
-    if (!trips.length) return '<p class="empty">Loading your trips…</p>';
+    if (!trips.length) return '<p class="empty">Loading your groups…</p>';
     var t = totals(trips);
     var active = trips.filter(function (x) { return !statusOf(x).settled; });
     var html = '<div class="card balance"><div class="line"><span class="cap">Net balance</span>' + chipFor(t.net) + '</div>' +
-      '<div class="money">' + signed(t.net) + '</div><p class="sub">Across ' + plural(trips.length, 'trip') + '</p>' +
+      '<div class="money">' + signed(t.net) + '</div><p class="sub">Across ' + plural(trips.length, 'group') + '</p>' +
       '<div class="halves"><div><span class="cap">You are owed</span><b class="pos">' + rupees(t.owed) + '</b></div>' +
       '<div><span class="cap">You owe</span><b class="neg">' + rupees(t.owe) + '</b></div></div>' +
       '<div class="two"><button class="btn-primary" data-action="home-split">' + ic('plus') + 'Split expense</button>' +
@@ -296,7 +298,7 @@
     var html = '<div class="card balance side"><div><span class="cap">Group balances</span><div class="money ' + (net < 0 ? 'neg' : '') + '">' + signed(net) + '</div>' +
       '<p class="sub">' + active.length + ' active · ' + done.length + ' settled</p></div>' +
       '<button class="btn-primary" data-action="new-group">' + ic('plus') + 'New group</button></div>';
-    if (!list.length) html += '<p class="empty">No trips on this phone yet. Tap New group to start one, or open a link a friend sent you.</p>';
+    if (!list.length) html += '<p class="empty">No groups on this phone yet. Tap New group to start one, or open a link a friend sent you.</p>';
     if (active.length) html += sectionHead('Active', plural(active.length, 'group')) + active.map(groupRow).join('');
     if (done.length) html += sectionHead('Settled', plural(done.length, 'group')) + done.map(groupRow).join('');
     return html;
@@ -346,7 +348,7 @@
   }
 
   function dynActivity() {
-    if (!Store.myTrips().length) return '<p class="empty">Nothing here yet. Start a trip first.</p>';
+    if (!Store.myTrips().length) return '<p class="empty">Nothing here yet. Start a group first.</p>';
     if (!loadedTrips().length) return '<p class="empty">Loading…</p>';
     var items = [];
     loadedTrips().forEach(function (trip) { items = items.concat(eventsOf(trip)); });
@@ -447,7 +449,7 @@
   function loginForm() {
     if (Auth.isLoggedIn()) {
       return '<div class="card roomy" style="margin-top:14px"><p><b>You are logged in</b> as ' + esc(Auth.email()) + '.</p>' +
-        '<a class="btn-primary big" href="#/">Go to your trips</a></div>';
+        '<a class="btn-primary big" href="#/">Go to your groups</a></div>';
     }
     if (loginState.step === 'code') {
       return '<form class="card roomy" data-form="login-code" style="margin-top:14px">' +
@@ -460,7 +462,7 @@
         '<button class="btn-plain" type="button" data-action="login-reset" style="flex:1">Different email</button></div></form>';
     }
     return '<form class="card roomy" data-form="login-email" style="margin-top:14px">' +
-      '<p class="hint" style="margin-top:0">No password. We email you a 6-digit code. Logging in is optional and keeps your trips on any phone.</p>' +
+      '<p class="hint" style="margin-top:0">No password. We email you a 6-digit code. Logging in is optional and keeps your groups on any phone.</p>' +
       '<label for="login-email">Your email</label>' +
       '<input id="login-email" name="email" type="text" inputmode="email" autocomplete="email" placeholder="you@example.com" value="' + esc(loginState.email) + '">' +
       '<p class="error" data-error></p>' +
@@ -483,13 +485,13 @@
       top = '<header class="top-plain">' + brandRow() + '<h1>You</h1></header>';
       var account = Auth.isLoggedIn()
         ? '<div class="card roomy" style="margin-top:14px"><p><b>Logged in</b></p><p class="hint" style="margin-top:4px;overflow-wrap:anywhere">' + esc(Auth.email()) +
-          '</p><p class="hint" style="margin-top:6px">Your trips are saved to your account. Log in on another phone to see them there.</p>' +
+          '</p><p class="hint" style="margin-top:6px">Your groups are saved to your account. Log in on another phone to see them there.</p>' +
           '<button class="btn-plain" data-action="logout" style="margin-top:12px">Log out</button></div>'
-        : '<div class="card roomy" style="margin-top:14px"><p><b>Keep your trips on any phone</b></p>' +
-          '<p class="hint" style="margin-top:4px">Log in with your email (no password) and your trips follow you to a new phone. Friends can still open trip links without logging in.</p>' +
+        : '<div class="card roomy" style="margin-top:14px"><p><b>Keep your groups on any phone</b></p>' +
+          '<p class="hint" style="margin-top:4px">Log in with your email (no password) and your groups follow you to a new phone. Friends can still open group links without logging in.</p>' +
           '<a class="btn-primary big" href="#/login">Log in</a></div>';
       var privacy = '<div class="card roomy" style="margin-top:14px"><p><b>Links are not private.</b></p>' +
-        '<p class="hint" style="margin-top:6px">Anyone with a trip\'s link can see and add to that trip, whether or not they log in. Share links only with friends you trust.</p></div>';
+        '<p class="hint" style="margin-top:6px">Anyone with a group\'s link can see and add to that group, whether or not they log in. Share links only with friends you trust.</p></div>';
       if (Auth.isLoggedIn()) {
         // The name form only appears when you are logged in (it saves to your profile).
         var savedName = (profileCache && profileCache.name) || Store.getMyName();
@@ -632,19 +634,32 @@
         if (todo === 'expense') openExpense(state.trip); else openSettle(state.trip);
       }
     } else if (state.error && state.error.notFound) {
-      appEl.innerHTML = messageView('Trip not found',
-        'This link doesn\'t match any trip. It may be mistyped, or the trip was deleted.',
-        '<a class="btn-primary" href="#/">Back to your trips</a>');
+      appEl.innerHTML = messageView('Group not found',
+        'This link doesn\'t match any group. It may be mistyped, or the group was deleted.',
+        '<a class="btn-primary" href="#/">Back to your groups</a>');
     } else if (state.error) {
-      appEl.innerHTML = messageView('Couldn\'t load the trip', state.error.message,
+      appEl.innerHTML = messageView('Couldn\'t load the group', state.error.message,
         '<button class="btn-primary" data-action="retry">Try again</button>');
     } else {
-      appEl.innerHTML = messageView('Loading…', 'Getting your trip.', '');
+      appEl.innerHTML = messageView('Loading…', 'Getting your group.', '');
     }
   }
 
   // ---------- sheets (pop-ups from the bottom) ----------
+  // The phone's back button closes an open pop-up instead of leaving the page. To do that, opening a pop-up adds one
+  // spare step to the browser's history. If the pop-up was closed another way, the spare step is skipped later.
+  var spare = !!(history.state && history.state.popup), spareUrl = location.href;
+  window.addEventListener('popstate', function (ev) {
+    var sameUrl = location.href === spareUrl;
+    if (ev.state && ev.state.popup) { spare = true; spareUrl = location.href; return; }
+    if (!spare) return;
+    spare = false;
+    if (!sameUrl) return;
+    if (sheetEl.firstChild) closeSheet(); else history.back();
+  });
   function openSheet(html) {
+    if (!spare) { history.pushState({ popup: true }, ''); spare = true; }
+    spareUrl = location.href;
     sheetEl.innerHTML = '<div class="overlay" data-action="close-sheet-bg"><div class="sheet" role="dialog" aria-modal="true">' + html + '</div></div>';
     document.body.style.overflow = 'hidden';
     var first = sheetEl.querySelector('input[type=text], select');
@@ -666,7 +681,7 @@
         '" aria-label="Remove ' + esc(f.name) + '">✕</button></span>';
     }).join('');
     openSheet(sheetHead('Add friends') +
-      '<p class="hint">Add the other people on the trip. You are already in.</p>' +
+      '<p class="hint">Add the other people in the group. You are already in.</p>' +
       '<form data-form="add-friend"><label for="friend-name">Friend\'s name</label>' +
       '<div class="inline"><input id="friend-name" name="name" type="text" maxlength="20" autocomplete="off" placeholder="e.g. Priya">' +
       '<button class="btn-primary" type="submit">Add</button></div>' +
@@ -789,10 +804,11 @@
       '<p class="hint" style="margin-top:8px">' + (mineToGet
         ? 'Only save this once the money has reached you. Balances change straight away.'
         : 'This doesn\'t send any money. It tells ' + esc(to.name) + ' you paid, and balances change when they confirm.') + '</p>' +
-      '<form data-form="record" novalidate data-from="' + esc(fromId) + '" data-to="' + esc(toId) + '">' +
+      '<form data-form="record" novalidate data-owed="' + amount + '" data-from="' + esc(fromId) + '" data-to="' + esc(toId) + '">' +
       '<div class="amount-card"><label class="cap" for="rec-amount">Amount (whole rupees)</label>' +
       '<div class="amount-wrap"><span>₹</span><input id="rec-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" value="' + amount + '"></div></div>' +
       '<p class="hint" style="margin-top:4px">Paid only part of it? Change the amount.</p>' +
+      '<p class="hint warn" data-over hidden></p>' +
       '<fieldset><legend>How was it paid? (optional)</legend><div class="pick">' + [['cash', 'Cash'], ['upi', 'UPI']].map(function (m) {
         return '<label class="chip"><input type="radio" name="method" value="' + m[0] + '"' + (method === m[0] ? ' checked' : '') + '><span>' + m[1] + '</span></label>';
       }).join('') + '</div></fieldset>' +
@@ -870,7 +886,7 @@
     var trips = loadedTrips();
     if (!trips.length) { location.hash = '#/trips'; return; }
     if (trips.length === 1) { goDo(trips[0].code, 'expense'); return; }
-    openSheet(sheetHead('Which trip?') + '<div class="card list flat">' + trips.map(function (t) {
+    openSheet(sheetHead('Which group?') + '<div class="card list flat">' + trips.map(function (t) {
       return '<button class="list-row" data-action="pick-trip" data-id="' + esc(t.code) + '"><span class="icon">' + esc(t.emoji) + '</span><span class="grow"><span class="title">' + esc(t.name) +
         '</span><span class="sub">' + plural(t.friends.length, 'member') + '</span></span><span class="go">' + ic('go') + '</span></button>';
     }).join('') + '</div>');
@@ -893,7 +909,7 @@
   }
   function openBill(trip, expenseId) {
     var e = trip.expenses.filter(function (x) { return x.id === expenseId; })[0];
-    openPicture('Bill' + (e ? ': ' + e.title : ''), 'Anyone with this trip\'s link can see this picture.', function () { return Api.getBill(trip.code, expenseId); });
+    openPicture('Bill' + (e ? ': ' + e.title : ''), 'Anyone with this group\'s link can see this picture.', function () { return Api.getBill(trip.code, expenseId); });
   }
   function openPay(trip, toId, amount) {
     var f = friendById(trip, toId);
@@ -925,12 +941,12 @@
       ? '<span class="av big-av" role="img" aria-label="Your photo" style="background:url(' + esc(p.avatar) + ') center/cover"></span>'
       : '<span class="av big-av">' + esc(initials(name || '?')) + '</span>';
     return '<div class="card roomy" style="margin-top:14px"><div class="profile-top">' + photo +
-      '<div class="grow"><p><b>Your photo</b></p><p class="hint">Friends in your trips see it instead of your initial.</p></div></div>' +
+      '<div class="grow"><p><b>Your photo</b></p><p class="hint">Friends in your groups see it instead of your initial.</p></div></div>' +
       '<label class="file-btn">' + (p.avatar ? 'Change photo' : 'Add photo') + '<input type="file" accept="image/png,image/jpeg" data-upload="avatar"></label>' +
       (p.avatar ? '<button class="link-btn" data-action="remove-avatar">Remove photo</button>' : '') +
       '<p class="error" data-error="avatar"></p></div>' +
       '<div class="card roomy" style="margin-top:14px"><p><b>Your payment QR</b></p>' +
-      '<p class="hint" style="margin-top:4px">Upload the QR from your UPI app (GPay, PhonePe, Paytm). Friends who owe you see a <b>Pay</b> button with this QR. Anyone with a trip link you joined could see it, so only add one you are happy to share.</p>' +
+      '<p class="hint" style="margin-top:4px">Upload the QR from your UPI app (GPay, PhonePe, Paytm). Friends who owe you see a <b>Pay</b> button with this QR. Anyone with a group link you joined could see it, so only add one you are happy to share.</p>' +
       (p.pay_qr ? '<img class="pic" alt="Your payment QR" src="' + esc(p.pay_qr) + '" style="margin-top:10px">' : '') +
       '<label class="file-btn">' + (p.pay_qr ? 'Change QR' : 'Add QR') + '<input type="file" accept="image/png,image/jpeg" data-upload="qr"></label>' +
       (p.pay_qr ? '<button class="link-btn" data-action="remove-qr">Remove QR</button>' : '') +
@@ -971,7 +987,7 @@
   function shareLink(trip) {
     var url = location.href.split('#')[0] + '#/t/' + trip.code;
     if (navigator.share) {
-      navigator.share({ title: trip.name, text: 'Join our trip "' + trip.name + '" on SettleKaro', url: url })
+      navigator.share({ title: trip.name, text: 'Join our group "' + trip.name + '" on SettleKaro', url: url })
         .catch(function () { /* the person closed the share menu */ });
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () { toast('Link copied'); }, function () { showLinkSheet(url); });
@@ -981,7 +997,7 @@
   }
   function showLinkSheet(url) {
     openSheet(sheetHead('Share link') +
-      '<p class="hint">Anyone with this link can see and change this trip.</p>' +
+      '<p class="hint">Anyone with this link can see and change this group.</p>' +
       '<input type="text" readonly value="' + esc(url) + '" onfocus="this.select()" style="margin-top:12px">' +
       '<button class="btn-plain" data-action="close-sheet" style="width:100%;margin-top:14px">Done</button>');
   }
@@ -1044,14 +1060,16 @@
         return reloadAndSettle(code);
       }, function (err) {
         unlockP();
-        setError(sheetEl, err.message);
+        if (err.offline) { setError(sheetEl, err.message); return; }
+        // Someone changed it on another phone: show the latest list, with the reason.
+        reloadAndSettle(code).then(function () { setError(sheetEl, err.message); });
       });
     } else if (action === 'remove-avatar') {
       Api.setAvatar(null).then(function () { if (profileCache) profileCache.avatar = null; renderDyn(); }, function (err) { showUploadError('avatar', err.message); });
     } else if (action === 'remove-qr') {
       Api.setPayQr(null).then(function () { if (profileCache) profileCache.pay_qr = null; renderDyn(); }, function (err) { showUploadError('qr', err.message); });
     } else if (action === 'share-whatsapp' && trip) {
-      openWhatsApp('Join our trip "' + trip.name + '" on SettleKaro: ' + tripUrl(trip));
+      openWhatsApp('Join our group "' + trip.name + '" on SettleKaro: ' + tripUrl(trip));
     } else if (action === 'nudge-whatsapp' && trip) {
       var wform = target.closest('form');
       openWhatsApp(nudgeText(wform.querySelector('input[name=tone]:checked').value, wform.getAttribute('data-name'),
@@ -1123,7 +1141,8 @@
       if (exE) openExpense(trip, exE);
     } else if (action === 'ask-delete-expense' && trip) {
       var ex = trip.expenses.filter(function (e) { return e.id === target.getAttribute('data-id'); })[0];
-      if (ex) openConfirm('Delete the expense "' + ex.title + '" (' + rupees(ex.amount) + ')?', 'Delete expense', 'do-delete-expense', ex.id);
+      if (ex) openConfirm('Delete the expense "' + ex.title + '" (' + rupees(ex.amount) + ')?' +
+        (trip.payments.length ? ' Payments already recorded will stay, so someone may be owed money back.' : ''), 'Delete expense', 'do-delete-expense', ex.id);
     } else if (action === 'do-delete-expense' && trip) {
       var unlockE = lock(target);
       Api.deleteExpense(code, target.getAttribute('data-id')).then(function () {
@@ -1160,6 +1179,8 @@
     var trip = state.trip;
     var code = state.code;
     var unlock;
+    var send = form.querySelector('button[type=submit]');
+    if (send && send.disabled) return;   // already saving: ignore a second Enter
 
     if (kind === 'login-email') {
       var em = form.elements.email.value.trim().toLowerCase();
@@ -1229,7 +1250,7 @@
     if (kind === 'new-trip') {
       var name = form.elements.name.value.trim();
       var myName = form.elements.me.value.trim();
-      if (!name) { setError(form, 'Give your trip a name.'); return; }
+      if (!name) { setError(form, 'Give your group a name.'); return; }
       if (!myName) { setError(form, 'Type your name so your friends know who you are.'); return; }
       setError(form, '');
       unlock = lock(form);
@@ -1250,7 +1271,7 @@
       var fname = form.elements.name.value.trim();
       if (!fname) { setError(form, 'Type a name first.'); return; }
       var dup = trip.friends.some(function (f) { return f.name.toLowerCase() === fname.toLowerCase(); });
-      if (dup) { setError(form, fname + ' is already on this trip.'); return; }
+      if (dup) { setError(form, fname + ' is already in this group.'); return; }
       setError(form, '');
       unlock = lock(form);
       Api.addFriend(code, fname).then(function () {
@@ -1316,6 +1337,14 @@
       var now = nameForm.elements.name.value.trim();
       nameForm.querySelector('button[type=submit]').disabled = !now || now === nameForm.getAttribute('data-original');
       setError(nameForm, '');
+      return;
+    }
+    var rec = ev.target.closest('[data-form=record]');
+    if (rec) {
+      var over = parseInt(rec.elements.amount.value, 10) - parseInt(rec.getAttribute('data-owed'), 10);
+      var box = rec.querySelector('[data-over]');
+      box.hidden = !(over > 0);
+      box.textContent = over > 0 ? 'That\'s ' + rupees(over) + ' more than what\'s owed. The extra will show as owed back.' : '';
       return;
     }
     var form = ev.target.closest('[data-form=add-expense]');
