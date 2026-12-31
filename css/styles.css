@@ -186,6 +186,7 @@ fieldset { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
 .pay-line .amt { font: 600 18px/1 var(--head); white-space: nowrap; }
 .pay-line .arrow { color: var(--gold); }
 .pay-btns { width: 100%; display: flex; gap: 8px; }
+.pay-btns .btn-wa { flex: 2.4; margin: 0; line-height: 1.2; }
 .pay-btns button { flex: 1; min-height: 44px; padding: 0 8px; font-size: 14px; }
 .all-settled { text-align: center; padding: 28px 8px; color: var(--muted); }
 .all-settled .big { font-size: 40px; }
