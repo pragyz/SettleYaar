@@ -742,6 +742,11 @@
   }
   function tripUrl(trip) { return location.href.split('#')[0] + '#/t/' + trip.code; }
 
+  // The message the payer sends, so the other person knows to open the group and confirm.
+  function paidText(trip, p) {
+    return 'Hi ' + friendById(trip, p.toId).name + '! I\'ve paid you ' + rupees(p.amount) + (p.method === 'cash' ? ' in cash' : p.method === 'upi' ? ' by UPI' : '') +
+      ' for "' + trip.name + '". Please open this link and tap "Yes, I got it": ' + tripUrl(trip);
+  }
   function openSettle(trip) {
     var pays = Calc.toPay(trip);
     var waiting = trip.payments.filter(function (p) { return !p.confirmed; });
@@ -755,7 +760,8 @@
           btns = '<button class="btn-plain" data-action="ask-delete-payment" data-id="' + esc(p.id) + '">Not received</button>' +
             '<button class="btn-coral" data-action="confirm-payment" data-id="' + esc(p.id) + '">Yes, I got it</button>';
         } else if (isMe(trip, from)) {
-          btns = '<button class="btn-plain" data-action="ask-delete-payment" data-id="' + esc(p.id) + '">Undo</button>';
+          btns = '<button class="btn-plain" data-action="ask-delete-payment" data-id="' + esc(p.id) + '">Undo</button>' +
+            '<button class="btn-wa" data-action="tell-paid" data-id="' + esc(p.id) + '">Tell ' + esc(to.name) + ' on WhatsApp</button>';
         }
         return payLine(trip, from, to, p.amount, btns, 'Waiting for ' + nameOf(trip, p.toId, 'you') + ' to confirm' + methodText(p));
       }).join('');
@@ -1070,6 +1076,9 @@
       Api.setPayQr(null).then(function () { if (profileCache) profileCache.pay_qr = null; renderDyn(); }, function (err) { showUploadError('qr', err.message); });
     } else if (action === 'share-whatsapp' && trip) {
       openWhatsApp('Join our group "' + trip.name + '" on SettleKaro: ' + tripUrl(trip));
+    } else if (action === 'tell-paid' && trip) {
+      var told = trip.payments.filter(function (p) { return p.id === target.getAttribute('data-id'); })[0];
+      if (told) openWhatsApp(paidText(trip, told));
     } else if (action === 'nudge-whatsapp' && trip) {
       var wform = target.closest('form');
       openWhatsApp(nudgeText(wform.querySelector('input[name=tone]:checked').value, wform.getAttribute('data-name'),
@@ -1242,7 +1251,7 @@
       unlock = lock(form);
       var received = form.getAttribute('data-to') === trip.meId;
       Api.addPayment(code, form.getAttribute('data-from'), form.getAttribute('data-to'), paidAmount, received, form.elements.method.value).then(function (methodSaved) {
-        toast(!methodSaved ? 'Saved, but without Cash / UPI' : received ? 'Payment saved' : 'Saved. Waiting for them to confirm.');
+        toast(!methodSaved ? 'Saved, but without Cash / UPI' : received ? 'Payment saved' : 'Saved. Now tell them, so they can confirm.');
         return reloadAndSettle(code);
       }, function (err) { unlock(); setError(form, err.message); });
       return;
