@@ -51,5 +51,5 @@ When I record a payment, I can pick Cash or UPI, or skip it. The choice shows in
 ## 12. Change who I am
 If I picked the wrong name, I can tap the three dots in the group, tap "You are ...", and pick another name.
 
-## 13. Tell them I paid
-After I tap "I've paid", I should see "Tell Ansu on WhatsApp". It opens WhatsApp with the amount and the group link already written. I choose the chat and press send.
+## 13. Share that I paid
+After I tap "I've paid", I should see "Share update on WhatsApp". It opens WhatsApp with the amount and the group link already written. I choose the chat and press send.

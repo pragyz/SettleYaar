@@ -761,7 +761,7 @@
             '<button class="btn-coral" data-action="confirm-payment" data-id="' + esc(p.id) + '">Yes, I got it</button>';
         } else if (isMe(trip, from)) {
           btns = '<button class="btn-plain" data-action="ask-delete-payment" data-id="' + esc(p.id) + '">Undo</button>' +
-            '<button class="btn-wa" data-action="tell-paid" data-id="' + esc(p.id) + '">Tell ' + esc(to.name) + ' on WhatsApp</button>';
+            '<button class="btn-wa" data-action="tell-paid" data-id="' + esc(p.id) + '">Share update on WhatsApp</button>';
         }
         return payLine(trip, from, to, p.amount, btns, 'Waiting for ' + nameOf(trip, p.toId, 'you') + ' to confirm' + methodText(p));
       }).join('');
