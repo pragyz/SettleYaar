@@ -38,9 +38,8 @@ h1, h2, h3, p { margin: 0; }
 .brand { display: flex; align-items: center; justify-content: space-between; }
 .brand-name { font: 600 22px/1 var(--head); letter-spacing: -.02em; min-height: 44px; display: inline-flex; align-items: center; }
 .logo { width: 38px; height: 38px; margin-right: 10px; flex: none; }
-.top-plain .tagline { font-size: 36px; line-height: 1.08; letter-spacing: -.03em; margin-top: 18px; }
+.top-plain .tagline { font-size: 36px; line-height: 1.08; letter-spacing: -.03em; margin: 18px 0 6px; }
 .tagline u { text-decoration: none; color: var(--gold); }
-.sub-tagline { color: var(--muted); margin: 8px 0 6px; }
 .trip-top { display: flex; align-items: center; gap: 10px; padding: calc(14px + env(safe-area-inset-top)) 20px 0; }
 .trip-top > div { flex: 1; min-width: 0; text-align: center; }
 .trip-top h1 { font: 600 20px/1.25 var(--head); overflow-wrap: anywhere; }
