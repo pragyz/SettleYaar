@@ -20,7 +20,9 @@ var Api = (function () {
         try { body = text ? JSON.parse(text) : null; } catch (e) { /* not JSON */ }
         if (res.ok) return body;
         // The database's own plain messages (like "Ravi is already on this trip.") come back here.
-        var err = new Error((body && body.message) || 'Something went wrong. Please try again.');
+        // Those messages say "trip"; the app says "group" everywhere.
+        var plain = ((body && body.message) || 'Something went wrong. Please try again.').replace(/\bon this trip\b/g, 'in this group').replace(/\btrip\b/g, 'group');
+        var err = new Error(plain);
         err.status = res.status;
         throw err;
       });
