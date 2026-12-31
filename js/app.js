@@ -111,7 +111,7 @@
       }),
       paymentsOn: !!raw.payments_on,
       payments: (raw.payments || []).map(function (p) {
-        return { id: p.id, fromId: p.from, toId: p.to, amount: p.amount, confirmed: p.status === 'confirmed', date: p.created_at };
+        return { id: p.id, fromId: p.from, toId: p.to, amount: p.amount, confirmed: p.status === 'confirmed', method: p.method || '', date: p.created_at };
       })
     };
   }
@@ -307,6 +307,7 @@
     return trip.expenses.map(function (e) { return { trip: trip, e: e, date: e.date }; })
       .concat(trip.payments.map(function (p) { return { trip: trip, p: p, date: p.date }; }));
   }
+  function methodText(p) { return p.method === 'cash' ? ' · Cash' : p.method === 'upi' ? ' · UPI' : ''; }
   // The number on the right is what the expense means for me; the full amount is in the small line.
   function eventRow(it, onTripPage) {
     var trip = it.trip, icon, title, sub, amt, cls = '';
@@ -314,7 +315,7 @@
       var p = it.p;
       icon = '<span class="icon ' + (p.confirmed ? 'ok' : '') + '">' + ic(p.confirmed ? 'check' : 'clock') + '</span>';
       title = nameOf(trip, p.fromId, 'You') + ' paid ' + nameOf(trip, p.toId, 'you');
-      sub = p.confirmed ? 'Payment received' : 'Waiting for ' + nameOf(trip, p.toId, 'you') + ' to confirm';
+      sub = (p.confirmed ? 'Payment received' : 'Waiting for ' + nameOf(trip, p.toId, 'you') + ' to confirm') + methodText(p);
       amt = rupees(p.amount);
     } else {
       var e = it.e;
@@ -549,7 +550,7 @@
         ' waiting to be confirmed</span></span><span class="go">' + ic('go') + '</span></button>';
     } else if (pays.length) {
       smart = '<button class="smart" data-action="open-settle"><span class="big">' + plural(pays.length, 'payment') +
-        ' settle everyone<span class="small">Tap to see who pays whom</span></span><span class="go">' + ic('go') + '</span></button>';
+        (pays.length === 1 ? ' settles' : ' settle') + ' everyone<span class="small">Tap to see who pays whom</span></span><span class="go">' + ic('go') + '</span></button>';
     }
 
     return '<header class="trip-top"><a class="round" href="#/trips" aria-label="Back to groups">' + ic('back') + '</a>' +
@@ -730,12 +731,13 @@
         } else if (isMe(trip, from)) {
           btns = '<button class="btn-plain" data-action="ask-delete-payment" data-id="' + esc(p.id) + '">Undo</button>';
         }
-        return payLine(trip, from, to, p.amount, btns, 'Waiting for ' + nameOf(trip, p.toId, 'you') + ' to confirm');
+        return payLine(trip, from, to, p.amount, btns, 'Waiting for ' + nameOf(trip, p.toId, 'you') + ' to confirm' + methodText(p));
       }).join('');
     }
     if (pays.length) {
       body += (waiting.length ? '<h3 class="sheet-sub">Still to pay</h3>' : '') +
         '<p class="hint">' + plural(pays.length, 'payment') + ' settle' + (pays.length === 1 ? 's' : '') + ' everyone. This is the fewest possible.</p>' +
+        (!trip.paymentsOn ? '<p class="hint warn">You can\'t mark payments as paid right now: this part of SettleKaro isn\'t switched on. Your balances are still right.</p>' : '') +
         (trip.paymentsOn && !getFriendMe(trip) ? '<p class="hint">To mark a payment, close this and tap your name under "Which one is you?".</p>' : '') +
         pays.map(function (p) {
           var from = friendById(trip, p.from), to = friendById(trip, p.to);
@@ -768,7 +770,7 @@
   }
 
   // Record a payment. The payer's entry waits for the receiver; the receiver's own entry counts at once.
-  function openRecord(trip, fromId, toId, amount) {
+  function openRecord(trip, fromId, toId, amount, method) {
     var from = friendById(trip, fromId), to = friendById(trip, toId);
     if (!from || !to) return;
     var mineToGet = isMe(trip, to);
@@ -780,6 +782,9 @@
       '<div class="amount-card"><label class="cap" for="rec-amount">Amount (whole rupees)</label>' +
       '<div class="amount-wrap"><span>₹</span><input id="rec-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" value="' + amount + '"></div></div>' +
       '<p class="hint" style="margin-top:4px">Paid only part of it? Change the amount.</p>' +
+      '<fieldset><legend>How was it paid? (optional)</legend><div class="pick">' + [['cash', 'Cash'], ['upi', 'UPI']].map(function (m) {
+        return '<label class="chip"><input type="radio" name="method" value="' + m[0] + '"' + (method === m[0] ? ' checked' : '') + '><span>' + m[1] + '</span></label>';
+      }).join('') + '</div></fieldset>' +
       '<p class="error" data-error></p>' +
       '<button class="btn-primary big" type="submit">' + (mineToGet ? 'I got the money' : 'I\'ve paid') + '</button></form>');
   }
@@ -845,7 +850,7 @@
     if (!p) return;
     if (!p.confirmed) { openSettle(trip); return; }
     var from = friendById(trip, p.fromId), to = friendById(trip, p.toId);
-    openSheet(sheetHead('Payment') + payLine(trip, from, to, p.amount, '', dayLabel(p.date)) +
+    openSheet(sheetHead('Payment') + payLine(trip, from, to, p.amount, '', dayLabel(p.date) + methodText(p)) +
       '<div class="two"><button class="btn-plain neg" data-action="ask-delete-payment" data-id="' + esc(p.id) + '">Remove</button>' +
       '<button class="btn-plain" data-action="close-sheet">Done</button></div>');
   }
@@ -884,7 +889,7 @@
     if (!f) return;
     openPicture('Pay ' + f.name + ' ' + rupees(amount), 'Scan this with any UPI app (GPay, PhonePe, Paytm), type ' + rupees(amount) + ', and pay.',
       function () { return Api.getPayQr(trip.code, toId); },
-      trip.paymentsOn && trip.meId ? '<button class="btn-primary big" data-action="open-record" data-from="' + esc(trip.meId) + '" data-to="' + esc(toId) +
+      trip.paymentsOn && trip.meId ? '<button class="btn-primary big" data-action="open-record" data-method="upi" data-from="' + esc(trip.meId) + '" data-to="' + esc(toId) +
         '" data-amount="' + amount + '">I\'ve paid</button>' : '');
   }
 
@@ -1011,7 +1016,7 @@
     } else if (action === 'open-pay' && trip) {
       openPay(trip, target.getAttribute('data-to'), parseInt(target.getAttribute('data-amount'), 10));
     } else if (action === 'open-record' && trip) {
-      openRecord(trip, target.getAttribute('data-from'), target.getAttribute('data-to'), parseInt(target.getAttribute('data-amount'), 10));
+      openRecord(trip, target.getAttribute('data-from'), target.getAttribute('data-to'), parseInt(target.getAttribute('data-amount'), 10), target.getAttribute('data-method'));
     } else if (action === 'ask-delete-payment' && trip) {
       var pm = trip.payments.filter(function (p) { return p.id === target.getAttribute('data-id'); })[0];
       if (pm) {
@@ -1199,8 +1204,8 @@
       setError(form, '');
       unlock = lock(form);
       var received = form.getAttribute('data-to') === trip.meId;
-      Api.addPayment(code, form.getAttribute('data-from'), form.getAttribute('data-to'), paidAmount, received).then(function () {
-        toast(received ? 'Payment saved' : 'Saved. Waiting for them to confirm.');
+      Api.addPayment(code, form.getAttribute('data-from'), form.getAttribute('data-to'), paidAmount, received, form.elements.method.value).then(function (methodSaved) {
+        toast(!methodSaved ? 'Saved, but without Cash / UPI' : received ? 'Payment saved' : 'Saved. Waiting for them to confirm.');
         return reloadAndSettle(code);
       }, function (err) { unlock(); setError(form, err.message); });
       return;

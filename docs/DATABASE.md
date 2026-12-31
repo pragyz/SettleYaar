@@ -9,7 +9,7 @@ Project: `split-with-friends`, region Mumbai (`ap-south-1`). The app talks to it
 - **expense_shares**: expense, friend (who an expense is split between)
 - **profiles** (only for people who log in): account, name, photo (tiny JPEG), pay QR (JPEG of their UPI QR)
 - **account_trips** (only for people who log in): account, trip, which friend is "you". Emails are kept by Supabase's login service, not in our tabs.
-- **payments**: id, trip, from, to, amount (whole rupees), status (waiting or confirmed), created_at. Added by `db/001_payments.sql`.
+- **payments**: id, trip, from, to, amount (whole rupees), status (waiting or confirmed), method (cash, upi or empty), created_at. Added by `db/001_payments.sql` and `db/002_payment_method.sql`.
 
 Balances and "who pays whom" are never stored. The app works them out from the expenses.
 Which friend is "you" is never stored online. Each phone remembers it for itself.
