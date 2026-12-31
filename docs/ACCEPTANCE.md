@@ -44,3 +44,6 @@ When Asha taps "Yes, I got it", Ravi should become "all square". If she removes 
 ## 10. Groups are easy to start and remove
 From Home, Groups or the + button, I should be able to start a new group.
 Inside a group, tapping the three dots should show Delete group. It asks me to confirm, and then the group is gone from my list.
+
+## 11. Cash or UPI
+When I record a payment, I can pick Cash or UPI, or skip it. The choice shows in the group and in Activity, like "Payment received · Cash".

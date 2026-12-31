@@ -47,8 +47,15 @@ var Api = (function () {
         return r[0];
       });
     },
-    addPayment: function (code, fromId, toId, amount, confirmed) {
-      return call('add_payment', { p_code: code, p_from: String(fromId), p_to: String(toId), p_amount: amount, p_confirmed: !!confirmed });
+    // method: 'cash', 'upi' or ''. If the database can't store it yet (db/002_payment_method.sql), the payment is
+    // still saved, just without it. Gives back false in that case.
+    addPayment: function (code, fromId, toId, amount, confirmed, method) {
+      var args = { p_code: code, p_from: String(fromId), p_to: String(toId), p_amount: amount, p_confirmed: !!confirmed };
+      if (!method) return call('add_payment', args).then(function () { return true; });
+      return call('add_payment', Object.assign({ p_method: method }, args)).then(function () { return true; }, function (err) {
+        if (err.status !== 404) throw err;
+        return call('add_payment', args).then(function () { return false; });
+      });
     },
     confirmPayment: function (code, id) { return call('confirm_payment', { p_code: code, p_payment_id: id }); },
     deletePayment: function (code, id) { return call('delete_payment', { p_code: code, p_payment_id: id }); },

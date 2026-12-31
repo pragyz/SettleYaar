@@ -1,7 +1,7 @@
 # Putting SettleKaro online (one time)
 
 ## 1. Switch on payments (Supabase)
-Supabase > project `split-with-friends` > **SQL Editor** > **New query**. Paste everything in `db/001_payments.sql` and press **Run**.
+Supabase > project `split-with-friends` > **SQL Editor** > **New query**. Paste everything in `db/001_payments.sql` and press **Run**. Then do the same with `db/002_payment_method.sql`, which adds the Cash / UPI label.
 It only adds things; your trips stay as they are. Until you do this, the app works but hides the payment buttons.
 
 ## 2. Host it on Vercel

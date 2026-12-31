@@ -164,6 +164,7 @@ fieldset { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
 .preview { font-size: 13px; color: var(--muted); margin-top: 8px; }
 .error { font-size: 14px; color: var(--neg); margin-top: 8px; }
 .error:empty { display: none; }
+.hint.warn { background: #39331F; color: var(--gold-soft); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
 .hint { font-size: 14px; color: var(--muted); }
 .file-input { width: 100%; min-height: 50px; border: 1px dashed #4A4950; border-radius: 14px; padding: 9px 12px; font-size: 14px; color: var(--muted); }
 .file-input::file-selector-button { margin-right: 12px; border: 0; border-radius: 99px; padding: 8px 14px; background: var(--raised); color: var(--ink); font-weight: 500; cursor: pointer; }
