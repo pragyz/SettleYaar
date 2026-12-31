@@ -47,3 +47,6 @@ Inside a group, tapping the three dots should show Delete group. It asks me to c
 
 ## 11. Cash or UPI
 When I record a payment, I can pick Cash or UPI, or skip it. The choice shows in the group and in Activity, like "Payment received · Cash".
+
+## 12. Change who I am
+If I picked the wrong name, I can tap the three dots in the group, tap "You are ...", and pick another name.
